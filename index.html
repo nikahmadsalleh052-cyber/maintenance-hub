@@ -1,543 +1,528 @@
 <!DOCTYPE html>
 <html lang="ms">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MAINTENANCE HUB</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font-family: Arial;
-        background: #f1f4f8;
-        color: #182230;
-      }
-      header {
-        background: #142b45;
-        color: white;
-        padding: 20px;
-      }
-      header h2 {
-        margin: 0;
-      }
-      header p {
-        margin: 6px 0 0;
-        color: #c5d4e4;
-      }
-      main {
-        max-width: 1000px;
-        margin: auto;
-        padding: 18px;
-      }
-      .card {
-        background: white;
-        padding: 17px;
-        border-radius: 12px;
-        margin: 12px 0;
-        box-shadow: 0 2px 8px #00000010;
-      }
-      input,
-      select,
-      button {
-        padding: 11px;
-        border: 1px solid #ccd4df;
-        border-radius: 7px;
-        font-size: 15px;
-        max-width: 100%;
-      }
-      input,
-      select {
-        width: 100%;
-        margin: 5px 0 12px;
-      }
-      button {
-        background: #1765a8;
-        color: white;
-        border: 0;
-        margin: 4px;
-        cursor: pointer;
-      }
-      button.secondary {
-        background: #64748b;
-      }
-      button.danger {
-        background: #bd3434;
-      }
-      button.green {
-        background: #16834a;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 10px;
-      }
-      .item {
-        border: 1px solid #dce2e9;
-        padding: 12px;
-        border-radius: 9px;
-        margin: 8px 0;
-      }
-      .item h3 {
-        margin: 3px 0 8px;
-      }
-      .small {
-        color: #64748b;
-        font-size: 13px;
-      }
-      .hidden {
-        display: none;
-      }
-      .tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        margin: 12px 0;
-      }
-      .tabs button {
-        flex: 1;
-        min-width: 100px;
-      }
-      label {
-        font-size: 14px;
-        font-weight: bold;
-      }
-      #status {
-        font-size: 13px;
-        color: #64748b;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <h2>MAINTENANCE HUB</h2>
-      <p>Machine & Spare Part Management System</p>
-    </header>
-    <main>
-      <section id="login" class="card">
-        <h3>Admin Login</h3>
-        <label>Email</label>
-        <input id="email" type="email" placeholder="Email akaun Firebase" />
-        <label>Password</label>
-        <input id="password" type="password" placeholder="Password" />
-        <button onclick="login()">LOGIN</button>
-        <p id="loginMsg" class="small"></p>
-      </section>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MAINTENANCE HUB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4f8;color:#182230}
+header{background:#142b45;color:white;padding:20px}
+header h2{margin:0}
+header p{margin:6px 0 0;color:#c5d4e4}
+main{max-width:1000px;margin:auto;padding:18px}
+.card{background:white;padding:17px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #00000010}
+input,select,button,textarea{padding:11px;border:1px solid #ccd4df;border-radius:7px;font-size:15px;max-width:100%;font-family:Arial}
+input,select,textarea{width:100%;margin:5px 0 12px}
+textarea{min-height:75px;resize:vertical}
+button{background:#1765a8;color:white;border:0;margin:4px;cursor:pointer}
+button.secondary{background:#64748b}
+button.danger{background:#bd3434}
+button.green{background:#16834a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.item{border:1px solid #dce2e9;padding:12px;border-radius:9px;margin:8px 0}
+.item h3{margin:3px 0 8px}
+.small{color:#64748b;font-size:13px}
+.hidden{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.tabs button{flex:1;min-width:100px}
+label{font-size:14px;font-weight:bold}
+#status{font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h2>MAINTENANCE HUB</h2>
+<p>Machine & Spare Part Management System</p>
+</header>
 
-      <section id="app" class="hidden">
-        <div class="card">
-          <div class="grid">
-            <div>
-              <b id="userEmail"></b>
-              <p class="small">Admin</p>
-            </div>
-            <div style="text-align: right">
-              <button class="secondary" onclick="logout()">LOGOUT</button>
-            </div>
-          </div>
-          <p id="status">Menyambung ke database...</p>
-        </div>
+<main>
+<section id="login" class="card">
+<h3>Admin Login</h3>
+<label>Email</label>
+<input id="email" type="email" placeholder="Email akaun Firebase">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<p id="loginMsg" class="small"></p>
+</section>
 
-        <div class="tabs">
-          <button onclick="showTab('dashboard')">Dashboard</button>
-          <button onclick="showTab('machines')">Machines</button>
-          <button onclick="showTab('parts')">Spare Parts</button>
-          <button onclick="showTab('history')">Stock History</button>
-        </div>
+<section id="app" class="hidden">
+<div class="card">
+<div class="grid">
+<div>
+<b id="userEmail"></b>
+<p class="small">Admin</p>
+</div>
+<div style="text-align:right">
+<button class="secondary" onclick="logout()">LOGOUT</button>
+</div>
+</div>
+<p id="status">Menyambung ke database...</p>
+</div>
 
-        <section id="dashboard" class="tab">
-          <div class="grid">
-            <div class="card">
-              <div class="small">TOTAL MACHINES</div>
-              <h1 id="machineCount">0</h1>
-            </div>
-            <div class="card">
-              <div class="small">TOTAL SPARE PARTS</div>
-              <h1 id="partCount">0</h1>
-            </div>
-            <div class="card">
-              <div class="small">LOW STOCK ITEMS</div>
-              <h1 id="lowCount">0</h1>
-            </div>
-          </div>
-          <div class="card">
-            <h3>Low Stock Alert</h3>
-            <div id="lowList">Tiada rekod.</div>
-          </div>
-        </section>
+<div class="tabs">
+<button onclick="showTab('dashboard')">Dashboard</button>
+<button onclick="showTab('machines')">Machines</button>
+<button onclick="showTab('parts')">Spare Parts</button>
+<button onclick="showTab('history')">Stock History</button>
+<button onclick="showTab('breakdowns')">Breakdown History</button>
+</div>
 
-        <section id="machines" class="tab hidden">
-          <div class="card">
-            <h3>Add Machine</h3>
-            <label>Machine Name</label
-            ><input id="mName" placeholder="Contoh: Fiberiser" />
-            <label>Line</label
-            ><input id="mLine" placeholder="Contoh: Line 1" />
-            <label>Department</label
-            ><input id="mDept" placeholder="Contoh: Hot End" />
-            <label>Model</label><input id="mModel" placeholder="Model mesin" />
-            <label>Location</label><input id="mLocation" placeholder="Lokasi" />
-            <button onclick="addMachine()">ADD MACHINE</button>
-          </div>
-          <div class="card">
-            <h3>Machine Register</h3>
-            <div id="machineList"></div>
-          </div>
-          <div class="card hidden" id="machineDetail"></div>
-        </section>
+<section id="dashboard" class="tab">
+<div class="grid">
+<div class="card"><div class="small">TOTAL MACHINES</div><h1 id="machineCount">0</h1></div>
+<div class="card"><div class="small">TOTAL SPARE PARTS</div><h1 id="partCount">0</h1></div>
+<div class="card"><div class="small">LOW STOCK ITEMS</div><h1 id="lowCount">0</h1></div>
+<div class="card"><div class="small">TOTAL BREAKDOWNS</div><h1 id="breakdownCount">0</h1></div>
+</div>
+<div class="card">
+<h3>Low Stock Alert</h3>
+<div id="lowList">Tiada rekod.</div>
+</div>
+</section>
 
-        <section id="parts" class="tab hidden">
-          <div class="card">
-            <h3>Add Spare Part</h3>
-            <label>Part Name</label
-            ><input id="pName" placeholder="Contoh: Bearing" />
-            <label>Part Number</label
-            ><input id="pNo" placeholder="Contoh: 6205-2RS" />
-            <label>Current Stock</label
-            ><input id="pStock" type="number" min="0" value="0" />
-            <label>Minimum Stock</label
-            ><input id="pMin" type="number" min="0" value="0" />
-            <label>Storage Location</label
-            ><input id="pLocation" placeholder="Contoh: Store A" />
-            <label>Used By Machines (boleh pilih lebih daripada satu)</label>
-            <div id="machineChecks"></div>
-            <button onclick="addPart()">ADD SPARE PART</button>
-          </div>
-          <div class="card">
-            <h3>Spare Part Register</h3>
-            <div id="partList"></div>
-          </div>
-        </section>
+<section id="machines" class="tab hidden">
+<div class="card">
+<h3>Add Machine</h3>
+<label>Machine Name</label>
+<input id="mName" placeholder="Contoh: Fiberiser">
+<label>Line</label>
+<input id="mLine" placeholder="Contoh: Line 1">
+<label>Department</label>
+<input id="mDept" placeholder="Contoh: Hot End">
+<label>Model</label>
+<input id="mModel" placeholder="Model mesin">
+<label>Location</label>
+<input id="mLocation" placeholder="Lokasi">
+<button onclick="addMachine()">ADD MACHINE</button>
+</div>
+<div class="card">
+<h3>Machine Register</h3>
+<div id="machineList"></div>
+</div>
+<div class="card hidden" id="machineDetail"></div>
+</section>
 
-        <section id="history" class="tab hidden">
-          <div class="card">
-            <h3>Stock Movement History</h3>
-            <div id="historyList">Tiada rekod.</div>
-          </div>
-        </section>
-      </section>
-    </main>
+<section id="parts" class="tab hidden">
+<div class="card">
+<h3>Add Spare Part</h3>
+<label>Part Name</label>
+<input id="pName" placeholder="Contoh: Bearing">
+<label>Part Number</label>
+<input id="pNo" placeholder="Contoh: 6205-2RS">
+<label>Current Stock</label>
+<input id="pStock" type="number" min="0" value="0">
+<label>Minimum Stock</label>
+<input id="pMin" type="number" min="0" value="0">
+<label>Storage Location</label>
+<input id="pLocation" placeholder="Contoh: Store A">
+<label>Used By Machines (boleh pilih lebih daripada satu)</label>
+<div id="machineChecks"></div>
+<button onclick="addPart()">ADD SPARE PART</button>
+</div>
+<div class="card">
+<h3>Spare Part Register</h3>
+<div id="partList"></div>
+</div>
+</section>
 
-    <script type="module">
-      import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-      import {
-        getAuth,
-        signInWithEmailAndPassword,
-        onAuthStateChanged,
-        signOut,
-      } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-      import {
-        getFirestore,
-        collection,
-        addDoc,
-        getDocs,
-        updateDoc,
-        deleteDoc,
-        doc,
-        serverTimestamp,
-        query,
-        orderBy,
-        limit,
-      } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+<section id="history" class="tab hidden">
+<div class="card">
+<h3>Stock Movement History</h3>
+<div id="historyList">Tiada rekod.</div>
+</div>
+</section>
 
-      const firebaseConfig = {
-        apiKey: 'AIzaSyACt1-yo7W9Vgu-NyIezhkiiSqsamXnQcQ',
-        authDomain: 'maintenance-hub-490fb.firebaseapp.com',
-        projectId: 'maintenance-hub-490fb',
-        storageBucket: 'maintenance-hub-490fb.firebasestorage.app',
-        messagingSenderId: '300939437390',
-        appId: '1:300939437390:web:f917df3e07af9dfa3cea1f',
-        measurementId: 'G-QW9F0X2C4F',
-      };
+<section id="breakdowns" class="tab hidden">
+<div class="card">
+<h3 id="breakdownFormTitle">Record New Breakdown</h3>
 
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
-      let machines = [],
-        parts = [],
-        movements = [];
+<label>Machine</label>
+<select id="bMachine">
+<option value="">-- Pilih Mesin --</option>
+</select>
 
-      window.login = async () => {
-        const msg = document.getElementById('loginMsg');
-        try {
-          await signInWithEmailAndPassword(
-            auth,
-            email.value.trim(),
-            password.value
-          );
-          msg.textContent = '';
-        } catch (e) {
-          msg.textContent = 'Login gagal: ' + e.message;
-        }
-      };
-      window.logout = () => signOut(auth);
-      onAuthStateChanged(auth, async (user) => {
-        loginSection(user);
-        if (user) {
-          userEmail.textContent = user.email;
-          await loadData();
-        }
-      });
-      function loginSection(user) {
-        document.getElementById('login').classList.toggle('hidden', !!user);
-        document.getElementById('app').classList.toggle('hidden', !user);
-      }
-      async function loadData() {
-        try {
-          const [m, p, h] = await Promise.all([
-            getDocs(collection(db, 'machines')),
-            getDocs(collection(db, 'spare_parts')),
-            getDocs(
-              query(
-                collection(db, 'stock_movements'),
-                orderBy('createdAt', 'desc'),
-                limit(100)
-              )
-            ),
-          ]);
-          machines = m.docs.map((d) => ({ id: d.id, ...d.data() }));
-          parts = p.docs.map((d) => ({ id: d.id, ...d.data() }));
-          movements = h.docs.map((d) => ({ id: d.id, ...d.data() }));
-          render();
-          status.textContent = 'Database connected.';
-        } catch (e) {
-          status.textContent = 'Database error: ' + e.message;
-        }
-      }
-      function esc(s = '') {
-        return String(s).replace(
-          /[&<>"']/g,
-          (c) =>
-            ({
-              '&': '&amp;',
-              '<': '&lt;',
-              '>': '&gt;',
-              '"': '&quot;',
-              "'": '&#39;',
-            }[c])
-        );
-      }
-      function render() {
-        machineCount.textContent = machines.length;
-        partCount.textContent = parts.length;
-        const low = parts.filter(
-          (p) => Number(p.stock || 0) <= Number(p.min_stock || 0)
-        );
-        lowCount.textContent = low.length;
-        lowList.innerHTML = low.length
-          ? low
-              .map(
-                (p) =>
-                  `<div class="item"><b>${esc(p.name)}</b> — Stock: ${
-                    p.stock || 0
-                  } (Minimum: ${p.min_stock || 0})</div>`
-              )
-              .join('')
-          : 'Tiada item low stock.';
-        machineList.innerHTML =
-          machines
-            .map(
-              (m) =>
-                `<div class="item"><h3>${esc(
-                  m.name
-                )}</h3><div class="small">${esc(m.line || '')} · ${esc(
-                  m.department || ''
-                )} · ${esc(
-                  m.location || ''
-                )}</div><button onclick="viewMachine('${
-                  m.id
-                }')">VIEW PARTS</button><button class="secondary" onclick="editMachine('${
-                  m.id
-                }')">EDIT</button><button class="danger" onclick="removeMachine('${
-                  m.id
-                }')">DELETE</button></div>`
-            )
-            .join('') || 'Belum ada mesin.';
-        partList.innerHTML =
-          parts
-            .map(
-              (p) =>
-                `<div class="item"><h3>${esc(
-                  p.name
-                )}</h3><div class="small">Part No: ${esc(
-                  p.part_no || '-'
-                )} · Lokasi: ${esc(p.location || '-')}</div><p>Stock: <b>${
-                  p.stock || 0
-                }</b> | Minimum: ${
-                  p.min_stock || 0
-                }</p><button class="green" onclick="moveStock('${
-                  p.id
-                }','IN')">STOCK IN</button><button onclick="moveStock('${
-                  p.id
-                }','OUT')">STOCK OUT</button><button class="secondary" onclick="viewPart('${
-                  p.id
-                }')">VIEW MACHINES</button><button class="secondary" onclick="editPart('${
-                  p.id
-                }')">EDIT</button><button class="danger" onclick="removePart('${
-                  p.id
-                }')">DELETE</button></div>`
-            )
-            .join('') || 'Belum ada spare part.';
-        machineChecks.innerHTML =
-          machines
-            .map(
-              (m) =>
-                `<label style="display:block;font-weight:normal"><input style="width:auto" type="checkbox" value="${
-                  m.id
-                }" class="machineCheck"> ${esc(m.name)}</label>`
-            )
-            .join('') || 'Tambah mesin dahulu.';
-        historyList.innerHTML =
-          movements
-            .map(
-              (h) =>
-                `<div class="item"><b>${esc(
-                  h.partName || 'Spare part'
-                )}</b> — ${esc(h.type)} ${
-                  h.quantity || 0
-                }<div class="small">${esc(h.note || '')} · ${esc(
-                  h.user || ''
-                )}</div></div>`
-            )
-            .join('') || 'Tiada rekod.';
-      }
-      window.showTab = (id) => {
-        document
-          .querySelectorAll('.tab')
-          .forEach((x) => x.classList.add('hidden'));
-        document.getElementById(id).classList.remove('hidden');
-      };
-      window.addMachine = async () => {
-        if (!mName.value.trim()) return alert('Masukkan nama mesin.');
-        await addDoc(collection(db, 'machines'), {
-          name: mName.value.trim(),
-          line: mLine.value,
-          department: mDept.value,
-          model: mModel.value,
-          location: mLocation.value,
-        });
-        ['mName', 'mLine', 'mDept', 'mModel', 'mLocation'].forEach(
-          (id) => (document.getElementById(id).value = '')
-        );
-        await loadData();
-      };
-      window.editMachine = async (id) => {
-        const m = machines.find((x) => x.id === id);
-        const name = prompt('Nama mesin:', m.name);
-        if (name === null) return;
-        const line = prompt('Line:', m.line || '');
-        if (line === null) return;
-        const department = prompt('Department:', m.department || '');
-        if (department === null) return;
-        const location = prompt('Location:', m.location || '');
-        if (location === null) return;
-        await updateDoc(doc(db, 'machines', id), {
-          name,
-          line,
-          department,
-          location,
-        });
-        await loadData();
-      };
-      window.removeMachine = async (id) => {
-        if (!confirm('Padam mesin ini?')) return;
-        await deleteDoc(doc(db, 'machines', id));
-        await loadData();
-      };
-      window.addPart = async () => {
-        if (!pName.value.trim()) return alert('Masukkan nama spare part.');
-        const machineIds = [
-          ...document.querySelectorAll('.machineCheck:checked'),
-        ].map((x) => x.value);
-        await addDoc(collection(db, 'spare_parts'), {
-          name: pName.value.trim(),
-          part_no: pNo.value,
-          stock: Number(pStock.value || 0),
-          min_stock: Number(pMin.value || 0),
-          location: pLocation.value,
-          machineIds,
-        });
-        ['pName', 'pNo', 'pLocation'].forEach(
-          (id) => (document.getElementById(id).value = '')
-        );
-        pStock.value = 0;
-        pMin.value = 0;
-        await loadData();
-      };
-      window.editPart = async (id) => {
-        const p = parts.find((x) => x.id === id);
-        const name = prompt('Part name:', p.name);
-        if (name === null) return;
-        const part_no = prompt('Part number:', p.part_no || '');
-        if (part_no === null) return;
-        const min_stock = prompt('Minimum stock:', p.min_stock || 0);
-        if (min_stock === null) return;
-        const location = prompt('Storage location:', p.location || '');
-        if (location === null) return;
-        await updateDoc(doc(db, 'spare_parts', id), {
-          name,
-          part_no,
-          min_stock: Number(min_stock),
-          location,
-        });
-        await loadData();
-      };
-      window.removePart = async (id) => {
-        if (!confirm('Padam spare part ini?')) return;
-        await deleteDoc(doc(db, 'spare_parts', id));
-        await loadData();
-      };
-      window.moveStock = async (id, type) => {
-        const p = parts.find((x) => x.id === id);
-        const quantity = Number(prompt('Masukkan kuantiti:', '1'));
-        if (!Number.isFinite(quantity) || quantity <= 0)
-          return alert('Kuantiti tidak sah.');
-        const current = Number(p.stock || 0);
-        if (type === 'OUT' && quantity > current)
-          return alert('Stok tidak mencukupi.');
-        const stock = type === 'IN' ? current + quantity : current - quantity;
-        const note = prompt('Catatan (optional):', '') || '';
-        await updateDoc(doc(db, 'spare_parts', id), { stock });
-        await addDoc(collection(db, 'stock_movements'), {
-          partId: id,
-          partName: p.name,
-          type,
-          quantity,
-          note,
-          user: auth.currentUser.email,
-          createdAt: serverTimestamp(),
-        });
-        await loadData();
-      };
-      window.viewMachine = (id) => {
-        const m = machines.find((x) => x.id === id);
-        const linked = parts.filter((p) => (p.machineIds || []).includes(id));
-        machineDetail.classList.remove('hidden');
-        machineDetail.innerHTML = `<h3>${esc(m.name)} — Spare Parts</h3>${
-          linked
-            .map(
-              (p) =>
-                `<div class="item">${esc(p.name)} (${esc(
-                  p.part_no || '-'
-                )}) — Stock: ${p.stock || 0}</div>`
-            )
-            .join('') || 'Tiada spare part dipautkan.'
-        }`;
-        machineDetail.scrollIntoView({ behavior: 'smooth' });
-      };
-      window.viewPart = (id) => {
-        const p = parts.find((x) => x.id === id);
-        const linked = machines.filter((m) =>
-          (p.machineIds || []).includes(m.id)
-        );
-        alert(
-          'Mesin yang menggunakan ' +
-            p.name +
-            ':\n' +
-            (linked.map((m) => m.name).join('\n') || 'Tiada mesin dipautkan.')
-        );
-      };
-    </script>
-  </body>
+<label>Date & Time</label>
+<input id="bDate" type="datetime-local">
+
+<label>Problem Description</label>
+<textarea id="bProblem" placeholder="Terangkan masalah yang berlaku"></textarea>
+
+<label>Root Cause</label>
+<textarea id="bCause" placeholder="Punca masalah"></textarea>
+
+<label>Corrective Action</label>
+<textarea id="bAction" placeholder="Tindakan pembaikan"></textarea>
+
+<label>Technician</label>
+<input id="bTechnician" placeholder="Nama technician">
+
+<label>Downtime (Hours)</label>
+<input id="bDowntime" type="number" min="0" step="0.1" placeholder="Contoh: 2.5">
+
+<label>Status</label>
+<select id="bStatus">
+<option value="Open">Open</option>
+<option value="In Progress">In Progress</option>
+<option value="Completed">Completed</option>
+</select>
+
+<button class="green" onclick="saveBreakdown()">SAVE BREAKDOWN</button>
+<button class="secondary" onclick="clearBreakdownForm()">CLEAR FORM</button>
+<input type="hidden" id="bEditId">
+</div>
+
+<div class="card">
+<h3>Breakdown Records</h3>
+<div id="breakdownList">Tiada rekod breakdown.</div>
+</div>
+</section>
+</section>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+getAuth,
+signInWithEmailAndPassword,
+onAuthStateChanged,
+signOut
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+updateDoc,
+deleteDoc,
+doc,
+serverTimestamp,
+query,
+orderBy,
+limit
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+apiKey: 'AIzaSyACt1-yo7W9Vgu-NyIezhkiiSqsamXnQcQ',
+authDomain: 'maintenance-hub-490fb.firebaseapp.com',
+projectId: 'maintenance-hub-490fb',
+storageBucket: 'maintenance-hub-490fb.firebasestorage.app',
+messagingSenderId: '300939437390',
+appId: '1:300939437390:web:f917df3e07af9dfa3cea1f',
+measurementId: 'G-QW9F0X2C4F'
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let machines = [], parts = [], movements = [], breakdowns = [];
+
+window.login = async () => {
+const msg = document.getElementById('loginMsg');
+try {
+await signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+msg.textContent = '';
+} catch(e) {
+msg.textContent = 'Login gagal: ' + e.message;
+}
+};
+
+window.logout = () => signOut(auth);
+
+onAuthStateChanged(auth,async(user) => {
+loginSection(user);
+if(user) {
+userEmail.textContent = user.email;
+await loadData();
+}
+});
+
+function loginSection(user) {
+document.getElementById('login').classList.toggle('hidden',!!user);
+document.getElementById('app').classList.toggle('hidden',!user);
+}
+
+async function loadData() {
+try {
+const [m,p,h,b] = await Promise.all([
+getDocs(collection(db,'machines')),
+getDocs(collection(db,'spare_parts')),
+getDocs(query(collection(db,'stock_movements'),orderBy('createdAt','desc'),limit(100))),
+getDocs(collection(db,'breakdowns'))
+]);
+
+machines = m.docs.map(d => ({id:d.id,...d.data()}));
+parts = p.docs.map(d => ({id:d.id,...d.data()}));
+movements = h.docs.map(d => ({id:d.id,...d.data()}));
+breakdowns = b.docs.map(d => ({id:d.id,...d.data()}));
+
+render();
+status.textContent = 'Database connected.';
+} catch(e) {
+status.textContent = 'Database error: ' + e.message;
+}
+}
+
+function esc(s='') {
+return String(s).replace(/[&<>"']/g,c => ({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function render() {
+machineCount.textContent = machines.length;
+partCount.textContent = parts.length;
+breakdownCount.textContent = breakdowns.length;
+
+const low = parts.filter(p => Number(p.stock || 0) <= Number(p.min_stock || 0));
+lowCount.textContent = low.length;
+
+lowList.innerHTML = low.length ? low.map(p =>
+`<div class="item"><b>${esc(p.name)}</b> — Stock: ${p.stock || 0} (Minimum: ${p.min_stock || 0})</div>`
+).join('') : 'Tiada item low stock.';
+
+machineList.innerHTML = machines.map(m =>
+`<div class="item"><h3>${esc(m.name)}</h3>
+<div class="small">${esc(m.line || '')} · ${esc(m.department || '')} · ${esc(m.location || '')}</div>
+<button onclick="viewMachine('${m.id}')">VIEW PARTS</button>
+<button class="secondary" onclick="editMachine('${m.id}')">EDIT</button>
+<button class="danger" onclick="removeMachine('${m.id}')">DELETE</button>
+</div>`
+).join('') || 'Belum ada mesin.';
+
+partList.innerHTML = parts.map(p =>
+`<div class="item"><h3>${esc(p.name)}</h3>
+<div class="small">Part No: ${esc(p.part_no || '-')} · Lokasi: ${esc(p.location || '-')}</div>
+<p>Stock: <b>${p.stock || 0}</b> | Minimum: ${p.min_stock || 0}</p>
+<button class="green" onclick="moveStock('${p.id}','IN')">STOCK IN</button>
+<button onclick="moveStock('${p.id}','OUT')">STOCK OUT</button>
+<button class="secondary" onclick="viewPart('${p.id}')">VIEW MACHINES</button>
+<button class="secondary" onclick="editPart('${p.id}')">EDIT</button>
+<button class="danger" onclick="removePart('${p.id}')">DELETE</button>
+</div>`
+).join('') || 'Belum ada spare part.';
+
+machineChecks.innerHTML = machines.map(m =>
+`<label style="display:block;font-weight:normal"><input style="width:auto" type="checkbox" value="${m.id}" class="machineCheck"> ${esc(m.name)}</label>`
+).join('') || 'Tambah mesin dahulu.';
+
+historyList.innerHTML = movements.map(h =>
+`<div class="item"><b>${esc(h.partName || 'Spare part')}</b> — ${esc(h.type)} ${h.quantity || 0}
+<div class="small">${esc(h.note || '')} · ${esc(h.user || '')}</div></div>`
+).join('') || 'Tiada rekod.';
+
+const selectedMachine = bMachine.value;
+bMachine.innerHTML = '<option value="">-- Pilih Mesin --</option>' +
+machines.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+if(machines.some(m => m.id === selectedMachine)) bMachine.value = selectedMachine;
+
+breakdownList.innerHTML = breakdowns
+.sort((a,b) => String(b.dateTime || '').localeCompare(String(a.dateTime || '')))
+.map(b => {
+const machine = machines.find(m => m.id === b.machineId);
+return `<div class="item">
+<h3>${esc(b.machineName || (machine ? machine.name : 'Mesin dipadam'))}</h3>
+<div class="small">${esc(b.dateTime || '-')}</div>
+<p><b>Problem:</b> ${esc(b.problem || '-')}</p>
+<p><b>Root Cause:</b> ${esc(b.cause || '-')}</p>
+<p><b>Corrective Action:</b> ${esc(b.action || '-')}</p>
+<p><b>Technician:</b> ${esc(b.technician || '-')}</p>
+<p><b>Downtime:</b> ${esc(b.downtime || '0')} hours</p>
+<p><b>Status:</b> ${esc(b.status || 'Open')}</p>
+<button class="secondary" onclick="editBreakdown('${b.id}')">EDIT</button>
+<button class="danger" onclick="removeBreakdown('${b.id}')">DELETE</button>
+</div>`;
+}).join('') || 'Tiada rekod breakdown.';
+}
+
+window.showTab = (id) => {
+document.querySelectorAll('.tab').forEach(x => x.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+};
+
+window.addMachine = async () => {
+if(!mName.value.trim()) return alert('Masukkan nama mesin.');
+await addDoc(collection(db,'machines'),{
+name:mName.value.trim(),line:mLine.value,department:mDept.value,
+model:mModel.value,location:mLocation.value
+});
+['mName','mLine','mDept','mModel','mLocation'].forEach(id => document.getElementById(id).value = '');
+await loadData();
+};
+
+window.editMachine = async (id) => {
+const m = machines.find(x => x.id === id);
+const name = prompt('Nama mesin:',m.name);
+if(name === null) return;
+const line = prompt('Line:',m.line || '');
+if(line === null) return;
+const department = prompt('Department:',m.department || '');
+if(department === null) return;
+const location = prompt('Location:',m.location || '');
+if(location === null) return;
+await updateDoc(doc(db,'machines',id),{name,line,department,location});
+await loadData();
+};
+
+window.removeMachine = async (id) => {
+if(!confirm('Padam mesin ini?')) return;
+await deleteDoc(doc(db,'machines',id));
+await loadData();
+};
+
+window.addPart = async () => {
+if(!pName.value.trim()) return alert('Masukkan nama spare part.');
+const machineIds = [...document.querySelectorAll('.machineCheck:checked')].map(x => x.value);
+await addDoc(collection(db,'spare_parts'),{
+name:pName.value.trim(),part_no:pNo.value,
+stock:Number(pStock.value || 0),min_stock:Number(pMin.value || 0),
+location:pLocation.value,machineIds
+});
+['pName','pNo','pLocation'].forEach(id => document.getElementById(id).value = '');
+pStock.value = 0;
+pMin.value = 0;
+await loadData();
+};
+
+window.editPart = async (id) => {
+const p = parts.find(x => x.id === id);
+const name = prompt('Part name:',p.name);
+if(name === null) return;
+const part_no = prompt('Part number:',p.part_no || '');
+if(part_no === null) return;
+const min_stock = prompt('Minimum stock:',p.min_stock || 0);
+if(min_stock === null) return;
+const location = prompt('Storage location:',p.location || '');
+if(location === null) return;
+await updateDoc(doc(db,'spare_parts',id),{name,part_no,min_stock:Number(min_stock),location});
+await loadData();
+};
+
+window.removePart = async (id) => {
+if(!confirm('Padam spare part ini?')) return;
+await deleteDoc(doc(db,'spare_parts',id));
+await loadData();
+};
+
+window.moveStock = async (id,type) => {
+const p = parts.find(x => x.id === id);
+const quantity = Number(prompt('Masukkan kuantiti:','1'));
+if(!Number.isFinite(quantity) || quantity <= 0) return alert('Kuantiti tidak sah.');
+const current = Number(p.stock || 0);
+if(type === 'OUT' && quantity > current) return alert('Stok tidak mencukupi.');
+const stock = type === 'IN' ? current + quantity : current - quantity;
+const note = prompt('Catatan (optional):','') || '';
+await updateDoc(doc(db,'spare_parts',id),{stock});
+await addDoc(collection(db,'stock_movements'),{
+partId:id,partName:p.name,type,quantity,note,
+user:auth.currentUser.email,createdAt:serverTimestamp()
+});
+await loadData();
+};
+
+window.viewMachine = (id) => {
+const m = machines.find(x => x.id === id);
+const linked = parts.filter(p => (p.machineIds || []).includes(id));
+machineDetail.classList.remove('hidden');
+machineDetail.innerHTML = `<h3>${esc(m.name)} — Spare Parts</h3>${
+linked.map(p => `<div class="item">${esc(p.name)} (${esc(p.part_no || '-')}) — Stock: ${p.stock || 0}</div>`).join('') || 'Tiada spare part dipautkan.'
+}`;
+machineDetail.scrollIntoView({behavior:'smooth'});
+};
+
+window.viewPart = (id) => {
+const p = parts.find(x => x.id === id);
+const linked = machines.filter(m => (p.machineIds || []).includes(m.id));
+alert('Mesin yang menggunakan ' + p.name + ':\n' +
+(linked.map(m => m.name).join('\n') || 'Tiada mesin dipautkan.'));
+};
+
+// BREAKDOWN HISTORY FUNCTIONS
+
+window.clearBreakdownForm = () => {
+bMachine.value = '';
+bDate.value = '';
+bProblem.value = '';
+bCause.value = '';
+bAction.value = '';
+bTechnician.value = '';
+bDowntime.value = '';
+bStatus.value = 'Open';
+bEditId.value = '';
+breakdownFormTitle.textContent = 'Record New Breakdown';
+};
+
+window.saveBreakdown = async () => {
+try {
+const machineId = bMachine.value;
+if(!machineId) return alert('Sila pilih mesin.');
+if(!bDate.value) return alert('Sila masukkan tarikh dan masa.');
+if(!bProblem.value.trim()) return alert('Sila masukkan problem description.');
+
+const machine = machines.find(m => m.id === machineId);
+const data = {
+machineId,
+machineName:machine ? machine.name : '',
+dateTime:bDate.value,
+problem:bProblem.value.trim(),
+cause:bCause.value.trim(),
+action:bAction.value.trim(),
+technician:bTechnician.value.trim(),
+downtime:Number(bDowntime.value || 0),
+status:bStatus.value
+};
+
+if(bEditId.value) {
+await updateDoc(doc(db,'breakdowns',bEditId.value),data);
+alert('Breakdown record berjaya dikemaskini.');
+} else {
+await addDoc(collection(db,'breakdowns'),{
+...data,
+createdAt:serverTimestamp()
+});
+alert('Breakdown berjaya direkodkan.');
+}
+
+clearBreakdownForm();
+await loadData();
+} catch(e) {
+alert('Gagal simpan breakdown: ' + e.message);
+}
+};
+
+window.editBreakdown = (id) => {
+const b = breakdowns.find(x => x.id === id);
+if(!b) return;
+
+bMachine.value = b.machineId || '';
+bDate.value = b.dateTime || '';
+bProblem.value = b.problem || '';
+bCause.value = b.cause || '';
+bAction.value = b.action || '';
+bTechnician.value = b.technician || '';
+bDowntime.value = b.downtime || '';
+bStatus.value = b.status || 'Open';
+bEditId.value = id;
+
+breakdownFormTitle.textContent = 'Edit Breakdown Record';
+showTab('breakdowns');
+document.getElementById('breakdownFormTitle').scrollIntoView({behavior:'smooth'});
+};
+
+window.removeBreakdown = async (id) => {
+if(!confirm('Padam rekod breakdown ini?')) return;
+try {
+await deleteDoc(doc(db,'breakdowns',id));
+alert('Rekod breakdown berjaya dipadam.');
+await loadData();
+} catch(e) {
+alert('Gagal padam: ' + e.message);
+}
+};
+
+window.showTab('dashboard');
+</script>
+</body>
 </html>
