@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MAINTENANCE HUB</title>
+
+<!-- Excel library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f4f8;color:#182230}
@@ -28,6 +32,8 @@ button.green{background:#16834a}
 .tabs button{flex:1;min-width:100px}
 label{font-size:14px;font-weight:bold}
 #status{font-size:13px;color:#64748b}
+.remember{display:flex;align-items:center;gap:8px;margin:5px 0 12px;font-weight:normal}
+.remember input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -43,6 +49,12 @@ label{font-size:14px;font-weight:bold}
 <input id="email" type="email" placeholder="Email akaun Firebase">
 <label>Password</label>
 <input id="password" type="password" placeholder="Password">
+
+<label class="remember">
+<input id="rememberMe" type="checkbox">
+Remember Me / Save Login
+</label>
+
 <button onclick="login()">LOGIN</button>
 <p id="loginMsg" class="small"></p>
 </section>
@@ -76,9 +88,19 @@ label{font-size:14px;font-weight:bold}
 <div class="card"><div class="small">LOW STOCK ITEMS</div><h1 id="lowCount">0</h1></div>
 <div class="card"><div class="small">TOTAL BREAKDOWNS</div><h1 id="breakdownCount">0</h1></div>
 </div>
+
 <div class="card">
 <h3>Low Stock Alert</h3>
 <div id="lowList">Tiada rekod.</div>
+</div>
+
+<div class="card">
+<h3>Data Backup & Restore</h3>
+<p class="small">Backup semua data Maintenance Hub ke dalam fail Excel. Gunakan fail tersebut untuk restore data jika diperlukan.</p>
+<button class="green" onclick="backupData()">DOWNLOAD BACKUP DATA</button>
+<button class="secondary" onclick="restoreData()">RESTORE DATA</button>
+<input type="file" id="backupFile" accept=".xlsx,.xls" class="hidden">
+<p class="small">Backup mengandungi Machines, Spare Parts, Stock History dan Breakdown History.</p>
 </div>
 </section>
 
@@ -183,12 +205,17 @@ label{font-size:14px;font-weight:bold}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+
 import {
 getAuth,
 signInWithEmailAndPassword,
 onAuthStateChanged,
-signOut
+signOut,
+setPersistence,
+browserLocalPersistence,
+browserSessionPersistence
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
 import {
 getFirestore,
 collection,
@@ -197,6 +224,8 @@ getDocs,
 updateDoc,
 deleteDoc,
 doc,
+setDoc,
+writeBatch,
 serverTimestamp,
 query,
 orderBy,
@@ -219,10 +248,31 @@ const db = getFirestore(app);
 
 let machines = [], parts = [], movements = [], breakdowns = [];
 
+const collectionsToBackup = [
+'machines',
+'spare_parts',
+'stock_movements',
+'breakdowns'
+];
+
+// LOGIN + REMEMBER ME
+
 window.login = async () => {
 const msg = document.getElementById('loginMsg');
+
 try {
-await signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+const persistence = document.getElementById('rememberMe').checked
+? browserLocalPersistence
+: browserSessionPersistence;
+
+await setPersistence(auth,persistence);
+
+await signInWithEmailAndPassword(
+auth,
+document.getElementById('email').value.trim(),
+document.getElementById('password').value
+);
+
 msg.textContent = '';
 } catch(e) {
 msg.textContent = 'Login gagal: ' + e.message;
@@ -234,7 +284,7 @@ window.logout = () => signOut(auth);
 onAuthStateChanged(auth,async(user) => {
 loginSection(user);
 if(user) {
-userEmail.textContent = user.email;
+document.getElementById('userEmail').textContent = user.email;
 await loadData();
 }
 });
@@ -259,9 +309,9 @@ movements = h.docs.map(d => ({id:d.id,...d.data()}));
 breakdowns = b.docs.map(d => ({id:d.id,...d.data()}));
 
 render();
-status.textContent = 'Database connected.';
+document.getElementById('status').textContent = 'Database connected.';
 } catch(e) {
-status.textContent = 'Database error: ' + e.message;
+document.getElementById('status').textContent = 'Database error: ' + e.message;
 }
 }
 
@@ -521,6 +571,265 @@ await loadData();
 alert('Gagal padam: ' + e.message);
 }
 };
+
+// BACKUP DATA TO EXCEL
+
+function excelValue(value) {
+if(value && typeof value.toDate === 'function') {
+return value.toDate().toISOString();
+}
+if(value instanceof Date) {
+return value.toISOString();
+}
+if(value && typeof value === 'object') {
+return JSON.stringify(value);
+}
+return value ?? '';
+}
+
+window.backupData = async () => {
+try {
+if(!window.XLSX) {
+return alert('Excel library gagal dimuatkan. Semak sambungan internet dan cuba semula.');
+}
+
+document.getElementById('status').textContent = 'Sedang menyediakan backup...';
+
+const workbook = XLSX.utils.book_new();
+
+const sheetNames = {
+machines:'Machines',
+spare_parts:'Spare Parts',
+stock_movements:'Stock History',
+breakdowns:'Breakdown History'
+};
+
+for(const collectionName of collectionsToBackup) {
+const snapshot = await getDocs(collection(db,collectionName));
+
+const rows = snapshot.docs.map(d => {
+const data = d.data();
+const row = {id:d.id};
+
+Object.entries(data).forEach(([key,value]) => {
+row[key] = excelValue(value);
+});
+
+return row;
+});
+
+const worksheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{id:''}]);
+XLSX.utils.book_append_sheet(workbook,worksheet,sheetNames[collectionName]);
+}
+
+const fileName = 'Maintenance_Hub_Backup_' +
+new Date().toISOString().slice(0,10) + '.xlsx';
+
+XLSX.writeFile(workbook,fileName);
+
+document.getElementById('status').textContent = 'Backup berjaya dimuat turun.';
+alert('Backup berjaya! Simpan fail Excel ini di tempat yang selamat.');
+} catch(e) {
+document.getElementById('status').textContent = 'Backup gagal.';
+alert('Backup gagal: ' + e.message);
+}
+};
+
+// RESTORE DATA FROM EXCEL
+
+window.restoreData = () => {
+if(!window.XLSX) {
+return alert('Excel library gagal dimuatkan. Semak sambungan internet.');
+}
+document.getElementById('backupFile').click();
+};
+
+function parseExcelValue(key,value) {
+if(value === undefined || value === null) return '';
+
+if(typeof value === 'string') {
+const trimmed = value.trim();
+
+if((trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+(trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+try {
+return JSON.parse(trimmed);
+} catch(e) {}
+}
+
+if(key === 'createdAt' && trimmed) {
+const date = new Date(trimmed);
+if(!Number.isNaN(date.getTime())) return date;
+}
+}
+
+if(['stock','min_stock','quantity','downtime'].includes(key) && value !== '') {
+return Number(value);
+}
+
+return value;
+}
+
+async function commitInChunks(items,operation) {
+const chunkSize = 400;
+
+for(let i=0;i<items.length;i+=chunkSize) {
+const batch = writeBatch(db);
+const chunk = items.slice(i,i+chunkSize);
+
+chunk.forEach(item => operation(batch,item));
+
+await batch.commit();
+}
+}
+
+document.getElementById('backupFile').addEventListener('change',async(event) => {
+const file = event.target.files[0];
+if(!file) return;
+
+try {
+const choice = prompt(
+'Pilih cara Restore:\n\n' +
+'1 = TAMBAH DATA (data sedia ada dikekalkan)\n' +
+'2 = PULIHKAN SEPENUHNYA (padam data sedia ada dan ganti dengan backup)\n\n' +
+'Masukkan 1 atau 2:'
+);
+
+if(choice !== '1' && choice !== '2') {
+alert('Restore dibatalkan.');
+event.target.value = '';
+return;
+}
+
+if(choice === '2') {
+const confirmed = confirm(
+'AMARAN!\n\n' +
+'Semua data sedia ada dalam Machines, Spare Parts, Stock History dan Breakdown History akan dipadam.\n\n' +
+'Data akan digantikan dengan kandungan fail backup.\n\n' +
+'Pastikan fail backup yang dipilih betul. Teruskan?'
+);
+
+if(!confirmed) {
+event.target.value = '';
+return;
+}
+}
+
+document.getElementById('status').textContent = 'Sedang membaca fail backup...';
+
+const buffer = await file.arrayBuffer();
+const workbook = XLSX.read(buffer,{type:'array'});
+
+const sheetNames = {
+machines:'Machines',
+spare_parts:'Spare Parts',
+stock_movements:'Stock History',
+breakdowns:'Breakdown History'
+};
+
+const imported = {};
+
+for(const [collectionName,sheetName] of Object.entries(sheetNames)) {
+const sheet = workbook.Sheets[sheetName];
+
+if(!sheet) {
+throw new Error('Sheet "' + sheetName + '" tiada dalam fail backup.');
+}
+
+const rows = XLSX.utils.sheet_to_json(sheet,{defval:''});
+
+imported[collectionName] = rows
+.filter(row => row.id && String(row.id).trim())
+.map(row => {
+const data = {...row};
+const id = String(data.id).trim();
+delete data.id;
+
+Object.keys(data).forEach(key => {
+data[key] = parseExcelValue(key,data[key]);
+});
+
+return {id,data};
+});
+}
+
+const totalImported = Object.values(imported)
+.reduce((sum,rows) => sum + rows.length,0);
+
+if(totalImported === 0) {
+throw new Error('Tiada rekod dijumpai dalam fail backup.');
+}
+
+// Restore sepenuhnya: kosongkan empat koleksi dahulu.
+if(choice === '2') {
+for(const collectionName of collectionsToBackup) {
+const snapshot = await getDocs(collection(db,collectionName));
+
+const docsToDelete = snapshot.docs.map(d => ({
+ref:doc(db,collectionName,d.id)
+}));
+
+await commitInChunks(docsToDelete,(batch,item) => {
+batch.delete(item.ref);
+});
+}
+}
+
+// Tambah data: rekod dengan ID yang sudah wujud akan dilangkau.
+let added = 0;
+let skipped = 0;
+
+for(const collectionName of collectionsToBackup) {
+const rows = imported[collectionName];
+
+let existingIds = new Set();
+
+if(choice === '1') {
+const snapshot = await getDocs(collection(db,collectionName));
+existingIds = new Set(snapshot.docs.map(d => d.id));
+}
+
+const rowsToSave = [];
+
+for(const row of rows) {
+if(choice === '1' && existingIds.has(row.id)) {
+skipped++;
+continue;
+}
+rowsToSave.push(row);
+}
+
+await commitInChunks(rowsToSave,(batch,item) => {
+batch.set(doc(db,collectionName,item.id),item.data);
+});
+
+added += rowsToSave.length;
+}
+
+await loadData();
+
+document.getElementById('status').textContent = 'Restore selesai.';
+
+if(choice === '1') {
+alert(
+'Restore selesai!\n\n' +
+'Rekod dimasukkan: ' + added + '\n' +
+'Rekod dilangkau kerana ID sudah wujud: ' + skipped
+);
+} else {
+alert(
+'Restore sepenuhnya berjaya!\n\n' +
+'Jumlah rekod dipulihkan: ' + added
+);
+}
+
+} catch(e) {
+document.getElementById('status').textContent = 'Restore gagal.';
+alert('Restore gagal: ' + e.message);
+} finally {
+event.target.value = '';
+}
+});
 
 window.showTab('dashboard');
 </script>
