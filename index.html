@@ -144,6 +144,7 @@
           <button onclick="showTab('machines')">Machines</button>
           <button onclick="showTab('parts')">Spare Parts</button>
           <button onclick="showTab('history')">Stock History</button>
+          <button onclick="showTab('breakdowns')">Stock Breakdown History</button>
         </div>
 
         <section id="dashboard" class="tab">
@@ -216,6 +217,36 @@
             <div id="historyList">Tiada rekod.</div>
           </div>
         </section>
+        <section id="breakdowns" class="tab hidden">
+<div class="card">
+<h3>Record New Breakdown</h3>
+<label>Machine</label>
+<select id="bMachine"></select>
+<label>Breakdown Date & Time</label>
+<input id="bDate" type="datetime-local">
+<label>Problem / Symptom</label>
+<input id="bProblem" placeholder="Describe the problem">
+<label>Root Cause</label>
+<input id="bCause" placeholder="Root cause">
+<label>Corrective Action</label>
+<input id="bAction" placeholder="Repair action">
+<label>Technician</label>
+<input id="bTech" placeholder="Technician name">
+<label>Downtime (hours)</label>
+<input id="bDowntime" type="number" min="0" step="0.1">
+<label>Status</label>
+<select id="bStatus">
+<option>Open</option>
+<option>In Progress</option>
+<option>Closed</option>
+</select>
+<button onclick="addBreakdown()">SAVE BREAKDOWN</button>
+</div>
+<div class="card">
+<h3>Breakdown History</h3>
+<div id="breakdownList"></div>
+</div>
+</section>
       </section>
     </main>
 
@@ -256,7 +287,8 @@
       const db = getFirestore(app);
       let machines = [],
         parts = [],
-        movements = [];
+        movements = [],
+        breakdowns = [];
 
       window.login = async () => {
         const msg = document.getElementById('loginMsg');
@@ -283,28 +315,26 @@
         document.getElementById('login').classList.toggle('hidden', !!user);
         document.getElementById('app').classList.toggle('hidden', !user);
       }
-      async function loadData() {
-        try {
-          const [m, p, h] = await Promise.all([
-            getDocs(collection(db, 'machines')),
-            getDocs(collection(db, 'spare_parts')),
-            getDocs(
-              query(
-                collection(db, 'stock_movements'),
-                orderBy('createdAt', 'desc'),
-                limit(100)
-              )
-            ),
-          ]);
-          machines = m.docs.map((d) => ({ id: d.id, ...d.data() }));
-          parts = p.docs.map((d) => ({ id: d.id, ...d.data() }));
-          movements = h.docs.map((d) => ({ id: d.id, ...d.data() }));
-          render();
-          status.textContent = 'Database connected.';
-        } catch (e) {
-          status.textContent = 'Database error: ' + e.message;
-        }
-      }
+      async function loadData(){
+ try{
+  const [m,p,h,b] = await Promise.all([
+   getDocs(collection(db,"machines")),
+   getDocs(collection(db,"spare_parts")),
+   getDocs(query(collection(db,"stock_movements"),orderBy("createdAt","desc"),limit(100))),
+   getDocs(collection(db,"breakdowns"))
+  ]);
+
+  machines=m.docs.map(d=>({id:d.id,...d.data()}));
+  parts=p.docs.map(d=>({id:d.id,...d.data()}));
+  movements=h.docs.map(d=>({id:d.id,...d.data()}));
+  breakdowns=b.docs.map(d=>({id:d.id,...d.data()}));
+
+  render();
+  status.textContent="Database connected.";
+ }catch(e){
+  status.textContent="Database error: "+e.message;
+ }
+}
       function esc(s = '') {
         return String(s).replace(
           /[&<>"']/g,
@@ -401,6 +431,29 @@
                 )}</div></div>`
             )
             .join('') || 'Tiada rekod.';
+        document.getElementById('breakdownList').innerHTML =
+          document.getElementById('breakdownList').innerHTML =
+  // kod breakdownList tadi
+
+document.getElementById('bMachine').innerHTML =
+  '<option value="">Select Machine</option>' +
+  machines.map(m =>
+    `<option value="${m.id}">${esc(m.name)}</option>`
+  ).join('');
+        breakdowns.map((b) => {
+          const machine = machines.find(m => m.id === b.machineId);
+          return `
+            <div class="item">
+              <h3>${esc(machine?.name || 'Unknown Machine')}</h3>
+              <p><b>Date:</b> ${esc(b.date || '-')}</p>
+              <p><b>Problem:</b> ${esc(b.problem || '-')}</p>
+              <p><b>Root Cause:</b> ${esc(b.cause || '-')}</p>
+              <p><b>Action:</b> ${esc(b.action || '-')}</p>
+              <p><b>Technician:</b> ${esc(b.technician || '-')}</p>
+              <p><b>Downtime:</b> ${esc(b.downtime || '0')} hours</p>
+              <p><b>Status:</b> ${esc(b.status || 'Open')}</p>
+            </div>`;
+        }).join('') || 'Tiada rekod breakdown.';
       }
       window.showTab = (id) => {
         document
@@ -408,6 +461,32 @@
           .forEach((x) => x.classList.add('hidden'));
         document.getElementById(id).classList.remove('hidden');
       };
+      window.addBreakdown = async () => {
+  if (!bMachine.value) return alert('Pilih mesin.');
+  if (!bDate.value) return alert('Masukkan tarikh.');
+  if (!bProblem.value.trim()) return alert('Masukkan masalah.');
+
+  await addDoc(collection(db, 'breakdowns'), {
+    machineId: bMachine.value,
+    date: bDate.value,
+    problem: bProblem.value.trim(),
+    cause: bCause.value.trim(),
+    action: bAction.value.trim(),
+    technician: bTech.value.trim(),
+    downtime: Number(bDowntime.value || 0),
+    status: bStatus.value,
+    createdAt: serverTimestamp(),
+  });
+
+  alert('Breakdown berjaya disimpan.');
+  bProblem.value = '';
+  bCause.value = '';
+  bAction.value = '';
+  bTech.value = '';
+  bDowntime.value = '';
+
+  await loadData();
+};
       window.addMachine = async () => {
         if (!mName.value.trim()) return alert('Masukkan nama mesin.');
         await addDoc(collection(db, 'machines'), {
@@ -511,33 +590,35 @@
         await loadData();
       };
       window.viewMachine = (id) => {
-        const m = machines.find((x) => x.id === id);
-        const linked = parts.filter((p) => (p.machineIds || []).includes(id));
-        machineDetail.classList.remove('hidden');
-        machineDetail.innerHTML = `<h3>${esc(m.name)} — Spare Parts</h3>${
-          linked
-            .map(
-              (p) =>
-                `<div class="item">${esc(p.name)} (${esc(
-                  p.part_no || '-'
-                )}) — Stock: ${p.stock || 0}</div>`
-            )
-            .join('') || 'Tiada spare part dipautkan.'
-        }`;
-        machineDetail.scrollIntoView({ behavior: 'smooth' });
-      };
-      window.viewPart = (id) => {
-        const p = parts.find((x) => x.id === id);
-        const linked = machines.filter((m) =>
-          (p.machineIds || []).includes(m.id)
-        );
-        alert(
-          'Mesin yang menggunakan ' +
-            p.name +
-            ':\n' +
-            (linked.map((m) => m.name).join('\n') || 'Tiada mesin dipautkan.')
-        );
-      };
-    </script>
-  </body>
-</html>
+  const m = machines.find((x) => x.id === id);
+  const linked = parts.filter((p) => (p.machineIds || []).includes(id));
+  const machineBreakdowns = breakdowns.filter((b) => b.machineId === id);
+
+  machineDetail.classList.remove('hidden');
+
+  machineDetail.innerHTML = `
+    <h3>${esc(m.name)} — Spare Parts</h3>
+    ${
+      linked.map((p) =>
+        `<div class="item">${esc(p.name)} (${esc(p.part_no || '-')}) — Stock: ${p.stock || 0}</div>`
+      ).join('') || 'Tiada spare part dipautkan.'
+    }
+
+    <h3>Breakdown History</h3>
+    ${
+      machineBreakdowns.map((b) => `
+        <div class="item">
+          <b>${esc(b.date || '-')}</b>
+          <p>Problem: ${esc(b.problem || '-')}</p>
+          <p>Root Cause: ${esc(b.cause || '-')}</p>
+          <p>Action: ${esc(b.action || '-')}</p>
+          <p>Technician: ${esc(b.technician || '-')}</p>
+          <p>Downtime: ${esc(b.downtime || 0)} hours</p>
+          <p>Status: ${esc(b.status || 'Open')}</p>
+        </div>
+      `).join('') || 'Tiada rekod breakdown.'
+    }
+  `;
+
+  machineDetail.scrollIntoView({ behavior: 'smooth' });
+};
