@@ -35,6 +35,35 @@ label{font-size:14px;font-weight:bold}
 .remember input{width:auto;margin:0}
 .machine-check{display:block;font-weight:normal;margin:8px 0}
 .machine-check input{width:auto;margin:0 7px 0 0}
+
+/* DASHBOARD CLICKABLE CARDS */
+.stat-card{
+background:white;
+color:#182230;
+border:1px solid #dce2e9;
+padding:17px;
+border-radius:12px;
+margin:0;
+width:100%;
+text-align:left;
+box-shadow:0 2px 8px #00000010;
+transition:0.15s;
+}
+.stat-card:hover{
+border-color:#1765a8;
+transform:translateY(-2px);
+}
+.stat-card .small{display:block}
+.stat-card h1{margin:10px 0 0;font-size:32px}
+.stat-card:focus{outline:2px solid #1765a8}
+.detail-heading{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+flex-wrap:wrap;
+}
+.detail-heading h3{margin:0}
 </style>
 </head>
 
@@ -85,10 +114,40 @@ Remember Me / Save Login
 
 <section id="dashboard" class="tab">
 <div class="grid">
-<div class="card"><div class="small">TOTAL MACHINES</div><h1 id="machineCount">0</h1></div>
-<div class="card"><div class="small">TOTAL SPARE PARTS</div><h1 id="partCount">0</h1></div>
-<div class="card"><div class="small">LOW STOCK ITEMS</div><h1 id="lowCount">0</h1></div>
-<div class="card"><div class="small">TOTAL BREAKDOWNS</div><h1 id="breakdownCount">0</h1></div>
+
+<button class="stat-card" onclick="showDashboardDetail('machines')">
+<span class="small">TOTAL MACHINES</span>
+<h1 id="machineCount">0</h1>
+<span class="small">Tekan untuk lihat senarai mesin</span>
+</button>
+
+<button class="stat-card" onclick="showDashboardDetail('parts')">
+<span class="small">TOTAL SPARE PARTS</span>
+<h1 id="partCount">0</h1>
+<span class="small">Tekan untuk lihat semua spare part</span>
+</button>
+
+<button class="stat-card" onclick="showDashboardDetail('low')">
+<span class="small">LOW STOCK ITEMS</span>
+<h1 id="lowCount">0</h1>
+<span class="small">Tekan untuk lihat stok rendah</span>
+</button>
+
+<button class="stat-card" onclick="showDashboardDetail('breakdowns')">
+<span class="small">TOTAL BREAKDOWNS</span>
+<h1 id="breakdownCount">0</h1>
+<span class="small">Tekan untuk lihat rekod breakdown</span>
+</button>
+
+</div>
+
+<!-- DASHBOARD DETAIL PANEL -->
+<div class="card hidden" id="dashboardDetail">
+<div class="detail-heading">
+<h3 id="dashboardDetailTitle">Details</h3>
+<button class="secondary" onclick="closeDashboardDetail()">TUTUP</button>
+</div>
+<div id="dashboardDetailList"></div>
 </div>
 
 <div class="card">
@@ -291,6 +350,7 @@ let machines = [];
 let parts = [];
 let movements = [];
 let breakdowns = [];
+let dashboardDetailType = '';
 
 const collectionsToBackup = [
 'machines',
@@ -446,6 +506,115 @@ $('bMachine').value = selectedMachine;
 }
 
 renderBreakdowns();
+
+// Jika panel dashboard sedang dibuka, kemas kini datanya juga.
+if(dashboardDetailType) {
+renderDashboardDetail();
+}
+}
+
+// DASHBOARD DETAIL FUNCTIONS
+
+window.showDashboardDetail = type => {
+dashboardDetailType = type;
+renderDashboardDetail();
+
+$('dashboardDetail').classList.remove('hidden');
+$('dashboardDetail').scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+window.closeDashboardDetail = () => {
+dashboardDetailType = '';
+$('dashboardDetail').classList.add('hidden');
+$('dashboardDetailList').innerHTML = '';
+};
+
+function renderDashboardDetail() {
+const title = $('dashboardDetailTitle');
+const list = $('dashboardDetailList');
+
+if(dashboardDetailType === 'machines') {
+title.textContent = 'Senarai Semua Mesin';
+
+list.innerHTML = machines.map(m => {
+const linked = parts.filter(p =>
+(p.machineIds || []).includes(m.id)
+);
+
+return `<div class="item">
+<h3>${esc(m.name)}</h3>
+<div class="small">
+Line: ${esc(m.line || '-')} ·
+Department: ${esc(m.department || '-')} ·
+Model: ${esc(m.model || '-')} ·
+Location: ${esc(m.location || '-')}
+</div>
+<p><b>Spare Part:</b> ${linked.length} item</p>
+<button onclick="viewMachine('${m.id}')">VIEW PARTS</button>
+</div>`;
+}).join('') || 'Belum ada mesin.';
+}
+
+else if(dashboardDetailType === 'parts' || dashboardDetailType === 'low') {
+const selectedParts = dashboardDetailType === 'low'
+? parts.filter(p =>
+Number(p.stock || 0) <= Number(p.min_stock || 0)
+)
+: parts;
+
+title.textContent = dashboardDetailType === 'low'
+? 'Senarai Spare Part - Low Stock'
+: 'Senarai Semua Spare Part';
+
+list.innerHTML = selectedParts.map(p => {
+const linked = machines.filter(m =>
+(p.machineIds || []).includes(m.id)
+);
+
+return `<div class="item">
+<h3>${esc(p.name)}</h3>
+<div class="small">
+Part No: ${esc(p.part_no || '-')} ·
+Lokasi: ${esc(p.location || '-')}
+</div>
+<p>
+Stock: <b>${p.stock || 0}</b> |
+Minimum: ${p.min_stock || 0}
+</p>
+<p><b>Digunakan oleh:</b>
+${esc(linked.map(m => m.name).join(', ') || 'Tiada mesin dipautkan')}
+</p>
+<button class="green" onclick="moveStock('${p.id}','IN')">STOCK IN</button>
+<button onclick="moveStock('${p.id}','OUT')">STOCK OUT</button>
+<button class="secondary" onclick="editPart('${p.id}')">EDIT</button>
+</div>`;
+}).join('') || 'Tiada rekod spare part.';
+}
+
+else if(dashboardDetailType === 'breakdowns') {
+title.textContent = 'Senarai Semua Breakdown';
+
+const sorted = [...breakdowns].sort((a,b) =>
+String(b.dateTime || '').localeCompare(String(a.dateTime || ''))
+);
+
+list.innerHTML = sorted.map(b => {
+const machine = machines.find(m => m.id === b.machineId);
+
+return `<div class="item">
+<h3>${esc(b.machineName || (machine ? machine.name : 'Mesin dipadam'))}</h3>
+<div class="small">${esc(b.dateTime || '-')}</div>
+<p><b>Problem:</b> ${esc(b.problem || '-')}</p>
+<p><b>Root Cause:</b> ${esc(b.cause || '-')}</p>
+<p><b>Corrective Action:</b> ${esc(b.action || '-')}</p>
+<p><b>Technician:</b> ${esc(b.technician || '-')}</p>
+<p><b>Downtime:</b> ${esc(b.downtime ?? 0)} hours</p>
+<p><b>Status:</b> ${esc(b.status || 'Open')}</p>
+<button class="secondary" onclick="editBreakdown('${b.id}')">EDIT</button>
+<button class="danger" onclick="removeBreakdown('${b.id}')">DELETE</button>
+</div>`;
+}).join('') || 'Tiada rekod breakdown.';
+}
 }
 
 // MACHINE FUNCTIONS
@@ -573,563 +742,4 @@ ${esc(m.name)}
 ).join('') || 'Tambah mesin dahulu.';
 
 $('partEditBox').classList.remove('hidden');
-$('partEditBox').scrollIntoView({behavior:'smooth'});
-};
-
-window.savePartEdit = async () => {
-try {
-const id = $('editPartId').value;
-const name = $('editPName').value.trim();
-
-if(!name) return alert('Masukkan nama spare part.');
-
-const machineIds = [
-...document.querySelectorAll('.editMachineCheck:checked')
-].map(x => x.value);
-
-await updateDoc(doc(db,'spare_parts',id),{
-name,
-part_no:$('editPNo').value.trim(),
-min_stock:Number($('editPMin').value || 0),
-location:$('editPLocation').value.trim(),
-machineIds
-});
-
-alert('Spare part berjaya dikemaskini.');
-cancelPartEdit();
-await loadData();
-
-} catch(e) {
-alert('Gagal kemaskini spare part: ' + e.message);
-}
-};
-
-window.cancelPartEdit = () => {
-$('partEditBox').classList.add('hidden');
-};
-
-window.removePart = async id => {
-if(!confirm('Padam spare part ini?')) return;
-
-try {
-await deleteDoc(doc(db,'spare_parts',id));
-await loadData();
-} catch(e) {
-alert('Gagal padam spare part: ' + e.message);
-}
-};
-
-// STOCK FUNCTIONS
-
-window.moveStock = async (id,type) => {
-const p = parts.find(x => x.id === id);
-if(!p) return;
-
-const quantity = Number(prompt('Masukkan kuantiti:','1'));
-
-if(!Number.isFinite(quantity) || quantity <= 0) {
-return alert('Kuantiti tidak sah.');
-}
-
-const current = Number(p.stock || 0);
-
-if(type === 'OUT' && quantity > current) {
-return alert('Stok tidak mencukupi.');
-}
-
-const stock = type === 'IN'
-? current + quantity
-: current - quantity;
-
-const note = prompt('Catatan (optional):','') || '';
-
-try {
-await updateDoc(doc(db,'spare_parts',id),{stock});
-
-await addDoc(collection(db,'stock_movements'),{
-partId:id,
-partName:p.name,
-type,
-quantity,
-note,
-user:auth.currentUser.email,
-createdAt:serverTimestamp()
-});
-
-await loadData();
-} catch(e) {
-alert('Gagal kemaskini stok: ' + e.message);
-}
-};
-
-// VIEW FUNCTIONS
-
-window.viewMachine = id => {
-const m = machines.find(x => x.id === id);
-if(!m) return;
-
-const linked = parts.filter(p =>
-(p.machineIds || []).includes(id)
-);
-
-$('machineDetail').classList.remove('hidden');
-
-$('machineDetail').innerHTML =
-`<h3>${esc(m.name)} — Spare Parts</h3>` +
-(
-linked.map(p =>
-`<div class="item">${esc(p.name)} (${esc(p.part_no || '-')}) — Stock: ${p.stock || 0}</div>`
-).join('') || 'Tiada spare part dipautkan.'
-);
-
-$('machineDetail').scrollIntoView({behavior:'smooth'});
-};
-
-window.viewPart = id => {
-const p = parts.find(x => x.id === id);
-if(!p) return;
-
-const linked = machines.filter(m =>
-(p.machineIds || []).includes(m.id)
-);
-
-alert(
-'Mesin yang menggunakan ' + p.name + ':\n' +
-(linked.map(m => m.name).join('\n') || 'Tiada mesin dipautkan.')
-);
-};
-
-// BREAKDOWN FUNCTIONS
-
-window.clearBreakdownForm = () => {
-$('bMachine').value = '';
-$('bDate').value = '';
-$('bProblem').value = '';
-$('bCause').value = '';
-$('bAction').value = '';
-$('bTechnician').value = '';
-$('bDowntime').value = '';
-$('bStatus').value = 'Open';
-$('bEditId').value = '';
-$('breakdownFormTitle').textContent = 'Record New Breakdown';
-};
-
-window.saveBreakdown = async () => {
-try {
-const machineId = $('bMachine').value;
-
-if(!machineId) return alert('Sila pilih mesin.');
-if(!$('bDate').value) return alert('Sila masukkan tarikh dan masa.');
-if(!$('bProblem').value.trim()) return alert('Sila masukkan problem description.');
-
-const machine = machines.find(m => m.id === machineId);
-
-const data = {
-machineId,
-machineName:machine ? machine.name : '',
-dateTime:$('bDate').value,
-problem:$('bProblem').value.trim(),
-cause:$('bCause').value.trim(),
-action:$('bAction').value.trim(),
-technician:$('bTechnician').value.trim(),
-downtime:Number($('bDowntime').value || 0),
-status:$('bStatus').value
-};
-
-if($('bEditId').value) {
-await updateDoc(doc(db,'breakdowns',$('bEditId').value),data);
-alert('Breakdown record berjaya dikemaskini.');
-} else {
-await addDoc(collection(db,'breakdowns'),{
-...data,
-createdAt:serverTimestamp()
-});
-alert('Breakdown berjaya direkodkan.');
-}
-
-clearBreakdownForm();
-await loadData();
-
-} catch(e) {
-alert('Gagal simpan breakdown: ' + e.message);
-}
-};
-
-window.editBreakdown = id => {
-const b = breakdowns.find(x => x.id === id);
-if(!b) return;
-
-$('bMachine').value = b.machineId || '';
-$('bDate').value = b.dateTime || '';
-$('bProblem').value = b.problem || '';
-$('bCause').value = b.cause || '';
-$('bAction').value = b.action || '';
-$('bTechnician').value = b.technician || '';
-$('bDowntime').value = b.downtime ?? '';
-$('bStatus').value = b.status || 'Open';
-$('bEditId').value = id;
-
-$('breakdownFormTitle').textContent = 'Edit Breakdown Record';
-
-showTab('breakdowns');
-$('breakdownFormTitle').scrollIntoView({behavior:'smooth'});
-};
-
-window.removeBreakdown = async id => {
-if(!confirm('Padam rekod breakdown ini?')) return;
-
-try {
-await deleteDoc(doc(db,'breakdowns',id));
-alert('Rekod breakdown berjaya dipadam.');
-await loadData();
-} catch(e) {
-alert('Gagal padam: ' + e.message);
-}
-};
-
-// BREAKDOWN SEARCH AND DATE FILTER
-
-function renderBreakdowns() {
-const search = $('breakdownSearch').value.trim().toLowerCase();
-const dateFrom = $('breakdownDateFrom').value;
-const dateTo = $('breakdownDateTo').value;
-
-const filtered = [...breakdowns]
-.filter(b => {
-const machine = machines.find(m => m.id === b.machineId);
-const machineName = b.machineName || (machine ? machine.name : 'Mesin dipadam');
-
-const date = String(b.dateTime || '').slice(0,10);
-
-const matchName = machineName.toLowerCase().includes(search);
-const matchFrom = !dateFrom || date >= dateFrom;
-const matchTo = !dateTo || date <= dateTo;
-
-return matchName && matchFrom && matchTo;
-})
-.sort((a,b) =>
-String(b.dateTime || '').localeCompare(String(a.dateTime || ''))
-);
-
-$('breakdownList').innerHTML = filtered.map(b => {
-const machine = machines.find(m => m.id === b.machineId);
-
-return `<div class="item">
-<h3>${esc(b.machineName || (machine ? machine.name : 'Mesin dipadam'))}</h3>
-<div class="small">${esc(b.dateTime || '-')}</div>
-<p><b>Problem:</b> ${esc(b.problem || '-')}</p>
-<p><b>Root Cause:</b> ${esc(b.cause || '-')}</p>
-<p><b>Corrective Action:</b> ${esc(b.action || '-')}</p>
-<p><b>Technician:</b> ${esc(b.technician || '-')}</p>
-<p><b>Downtime:</b> ${esc(b.downtime || '0')} hours</p>
-<p><b>Status:</b> ${esc(b.status || 'Open')}</p>
-<button class="secondary" onclick="editBreakdown('${b.id}')">EDIT</button>
-<button class="danger" onclick="removeBreakdown('${b.id}')">DELETE</button>
-</div>`;
-}).join('') || 'Tiada rekod yang sepadan dengan carian.';
-
-}
-
-window.resetBreakdownFilter = () => {
-$('breakdownSearch').value = '';
-$('breakdownDateFrom').value = '';
-$('breakdownDateTo').value = '';
-renderBreakdowns();
-};
-
-// FILTER EVENT LISTENERS
-
-['breakdownSearch','breakdownDateFrom','breakdownDateTo'].forEach(id => {
-$(id).addEventListener('input',renderBreakdowns);
-});
-
-// TABS
-
-window.showTab = id => {
-document.querySelectorAll('.tab').forEach(x => {
-x.classList.add('hidden');
-});
-
-$(id).classList.remove('hidden');
-};
-
-// BACKUP DATA TO EXCEL
-
-function excelValue(value) {
-if(value && typeof value.toDate === 'function') {
-return value.toDate().toISOString();
-}
-
-if(value instanceof Date) {
-return value.toISOString();
-}
-
-if(value && typeof value === 'object') {
-return JSON.stringify(value);
-}
-
-return value ?? '';
-}
-
-window.backupData = async () => {
-try {
-if(!window.XLSX) {
-return alert('Excel library gagal dimuatkan. Semak sambungan internet dan cuba semula.');
-}
-
-$('status').textContent = 'Sedang menyediakan backup...';
-
-const workbook = XLSX.utils.book_new();
-
-const sheetNames = {
-machines:'Machines',
-spare_parts:'Spare Parts',
-stock_movements:'Stock History',
-breakdowns:'Breakdown History'
-};
-
-for(const collectionName of collectionsToBackup) {
-const snapshot = await getDocs(collection(db,collectionName));
-
-const rows = snapshot.docs.map(d => {
-const data = d.data();
-const row = {id:d.id};
-
-Object.entries(data).forEach(([key,value]) => {
-row[key] = excelValue(value);
-});
-
-return row;
-});
-
-const worksheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{id:''}]);
-
-XLSX.utils.book_append_sheet(
-workbook,
-worksheet,
-sheetNames[collectionName]
-);
-}
-
-const fileName = 'Maintenance_Hub_Backup_' +
-new Date().toISOString().slice(0,10) + '.xlsx';
-
-XLSX.writeFile(workbook,fileName);
-
-$('status').textContent = 'Backup berjaya dimuat turun.';
-alert('Backup berjaya! Simpan fail Excel ini di tempat yang selamat.');
-
-} catch(e) {
-$('status').textContent = 'Backup gagal.';
-alert('Backup gagal: ' + e.message);
-}
-};
-
-// RESTORE DATA FROM EXCEL
-
-window.restoreData = () => {
-if(!window.XLSX) {
-return alert('Excel library gagal dimuatkan. Semak sambungan internet.');
-}
-
-$('backupFile').click();
-};
-
-function parseExcelValue(key,value) {
-if(value === undefined || value === null) return '';
-
-if(typeof value === 'string') {
-const trimmed = value.trim();
-
-if(
-(trimmed.startsWith('[') && trimmed.endsWith(']')) ||
-(trimmed.startsWith('{') && trimmed.endsWith('}'))
-) {
-try {
-return JSON.parse(trimmed);
-} catch(e) {}
-}
-
-if(key === 'createdAt' && trimmed) {
-const date = new Date(trimmed);
-if(!Number.isNaN(date.getTime())) return date;
-}
-}
-
-if(['stock','min_stock','quantity','downtime'].includes(key) && value !== '') {
-return Number(value);
-}
-
-return value;
-}
-
-async function commitInChunks(items,operation) {
-const chunkSize = 400;
-
-for(let i=0;i<items.length;i+=chunkSize) {
-const batch = writeBatch(db);
-const chunk = items.slice(i,i+chunkSize);
-
-chunk.forEach(item => operation(batch,item));
-
-await batch.commit();
-}
-}
-
-$('backupFile').addEventListener('change',async event => {
-const file = event.target.files[0];
-if(!file) return;
-
-try {
-const choice = prompt(
-'Pilih cara Restore:\n\n' +
-'1 = TAMBAH DATA (data sedia ada dikekalkan)\n' +
-'2 = PULIHKAN SEPENUHNYA (padam data sedia ada dan ganti dengan backup)\n\n' +
-'Masukkan 1 atau 2:'
-);
-
-if(choice !== '1' && choice !== '2') {
-alert('Restore dibatalkan.');
-event.target.value = '';
-return;
-}
-
-if(choice === '2') {
-const confirmed = confirm(
-'AMARAN!\n\n' +
-'Semua data sedia ada dalam Machines, Spare Parts, Stock History dan Breakdown History akan dipadam.\n\n' +
-'Data akan digantikan dengan kandungan fail backup.\n\n' +
-'Pastikan fail backup yang dipilih betul. Teruskan?'
-);
-
-if(!confirmed) {
-event.target.value = '';
-return;
-}
-}
-
-$('status').textContent = 'Sedang membaca fail backup...';
-
-const buffer = await file.arrayBuffer();
-const workbook = XLSX.read(buffer,{type:'array'});
-
-const sheetNames = {
-machines:'Machines',
-spare_parts:'Spare Parts',
-stock_movements:'Stock History',
-breakdowns:'Breakdown History'
-};
-
-const imported = {};
-
-for(const [collectionName,sheetName] of Object.entries(sheetNames)) {
-const sheet = workbook.Sheets[sheetName];
-
-if(!sheet) {
-throw new Error('Sheet "' + sheetName + '" tiada dalam fail backup.');
-}
-
-const rows = XLSX.utils.sheet_to_json(sheet,{defval:''});
-
-imported[collectionName] = rows
-.filter(row => row.id && String(row.id).trim())
-.map(row => {
-const data = {...row};
-const id = String(data.id).trim();
-
-delete data.id;
-
-Object.keys(data).forEach(key => {
-data[key] = parseExcelValue(key,data[key]);
-});
-
-return {id,data};
-});
-}
-
-const totalImported = Object.values(imported)
-.reduce((sum,rows) => sum + rows.length,0);
-
-if(totalImported === 0) {
-throw new Error('Tiada rekod dijumpai dalam fail backup.');
-}
-
-// FULL RESTORE
-
-if(choice === '2') {
-for(const collectionName of collectionsToBackup) {
-const snapshot = await getDocs(collection(db,collectionName));
-
-const docsToDelete = snapshot.docs.map(d => ({
-ref:doc(db,collectionName,d.id)
-}));
-
-await commitInChunks(docsToDelete,(batch,item) => {
-batch.delete(item.ref);
-});
-}
-}
-
-// IMPORT DATA
-
-let added = 0;
-let skipped = 0;
-
-for(const collectionName of collectionsToBackup) {
-const rows = imported[collectionName];
-
-let existingIds = new Set();
-
-if(choice === '1') {
-const snapshot = await getDocs(collection(db,collectionName));
-existingIds = new Set(snapshot.docs.map(d => d.id));
-}
-
-const rowsToSave = [];
-
-for(const row of rows) {
-if(choice === '1' && existingIds.has(row.id)) {
-skipped++;
-continue;
-}
-
-rowsToSave.push(row);
-}
-
-await commitInChunks(rowsToSave,(batch,item) => {
-batch.set(doc(db,collectionName,item.id),item.data);
-});
-
-added += rowsToSave.length;
-}
-
-await loadData();
-
-$('status').textContent = 'Restore selesai.';
-
-if(choice === '1') {
-alert(
-'Restore selesai!\n\n' +
-'Rekod dimasukkan: ' + added + '\n' +
-'Rekod dilangkau kerana ID sudah wujud: ' + skipped
-);
-} else {
-alert(
-'Restore sepenuhnya berjaya!\n\n' +
-'Jumlah rekod dipulihkan: ' + added
-);
-}
-
-} catch(e) {
-$('status').textContent = 'Restore gagal.';
-alert('Restore gagal: ' + e.message);
-
-} finally {
-event.target.value = '';
-}
-});
-
-window.showTab('dashboard');
-</script>
-</body>
-</html>
+$('partEditBox').scrollIntoView({behav
