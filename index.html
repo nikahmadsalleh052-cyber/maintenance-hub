@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MAINTENANCE HUB</title>
 
-<!-- Excel library -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
@@ -34,8 +33,11 @@ label{font-size:14px;font-weight:bold}
 #status{font-size:13px;color:#64748b}
 .remember{display:flex;align-items:center;gap:8px;margin:5px 0 12px;font-weight:normal}
 .remember input{width:auto;margin:0}
+.machine-check{display:block;font-weight:normal;margin:8px 0}
+.machine-check input{width:auto;margin:0 7px 0 0}
 </style>
 </head>
+
 <body>
 <header>
 <h2>MAINTENANCE HUB</h2>
@@ -119,10 +121,12 @@ Remember Me / Save Login
 <input id="mLocation" placeholder="Lokasi">
 <button onclick="addMachine()">ADD MACHINE</button>
 </div>
+
 <div class="card">
 <h3>Machine Register</h3>
 <div id="machineList"></div>
 </div>
+
 <div class="card hidden" id="machineDetail"></div>
 </section>
 
@@ -143,9 +147,33 @@ Remember Me / Save Login
 <div id="machineChecks"></div>
 <button onclick="addPart()">ADD SPARE PART</button>
 </div>
+
 <div class="card">
 <h3>Spare Part Register</h3>
 <div id="partList"></div>
+</div>
+
+<div class="card hidden" id="partEditBox">
+<h3>Edit Spare Part</h3>
+
+<label>Part Name</label>
+<input id="editPName">
+
+<label>Part Number</label>
+<input id="editPNo">
+
+<label>Minimum Stock</label>
+<input id="editPMin" type="number" min="0">
+
+<label>Storage Location</label>
+<input id="editPLocation">
+
+<label>Used By Machines (boleh pilih lebih daripada satu)</label>
+<div id="editMachineChecks"></div>
+
+<input type="hidden" id="editPartId">
+<button class="green" onclick="savePartEdit()">SAVE CHANGES</button>
+<button class="secondary" onclick="cancelPartEdit()">CANCEL</button>
 </div>
 </section>
 
@@ -197,6 +225,18 @@ Remember Me / Save Login
 
 <div class="card">
 <h3>Breakdown Records</h3>
+
+<label>Search Machine Name</label>
+<input id="breakdownSearch" placeholder="Cari nama mesin...">
+
+<label>Tarikh Mula</label>
+<input id="breakdownDateFrom" type="date">
+
+<label>Tarikh Akhir</label>
+<input id="breakdownDateTo" type="date">
+
+<button class="secondary" onclick="resetBreakdownFilter()">RESET FILTER</button>
+
 <div id="breakdownList">Tiada rekod breakdown.</div>
 </div>
 </section>
@@ -224,7 +264,6 @@ getDocs,
 updateDoc,
 deleteDoc,
 doc,
-setDoc,
 writeBatch,
 serverTimestamp,
 query,
@@ -246,7 +285,12 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-let machines = [], parts = [], movements = [], breakdowns = [];
+const $ = id => document.getElementById(id);
+
+let machines = [];
+let parts = [];
+let movements = [];
+let breakdowns = [];
 
 const collectionsToBackup = [
 'machines',
@@ -255,13 +299,13 @@ const collectionsToBackup = [
 'breakdowns'
 ];
 
-// LOGIN + REMEMBER ME
+// LOGIN
 
 window.login = async () => {
-const msg = document.getElementById('loginMsg');
+const msg = $('loginMsg');
 
 try {
-const persistence = document.getElementById('rememberMe').checked
+const persistence = $('rememberMe').checked
 ? browserLocalPersistence
 : browserSessionPersistence;
 
@@ -269,8 +313,8 @@ await setPersistence(auth,persistence);
 
 await signInWithEmailAndPassword(
 auth,
-document.getElementById('email').value.trim(),
-document.getElementById('password').value
+$('email').value.trim(),
+$('password').value
 );
 
 msg.textContent = '';
@@ -281,18 +325,21 @@ msg.textContent = 'Login gagal: ' + e.message;
 
 window.logout = () => signOut(auth);
 
-onAuthStateChanged(auth,async(user) => {
+onAuthStateChanged(auth,async user => {
 loginSection(user);
+
 if(user) {
-document.getElementById('userEmail').textContent = user.email;
+$('userEmail').textContent = user.email;
 await loadData();
 }
 });
 
 function loginSection(user) {
-document.getElementById('login').classList.toggle('hidden',!!user);
-document.getElementById('app').classList.toggle('hidden',!user);
+$('login').classList.toggle('hidden',!!user);
+$('app').classList.toggle('hidden',!user);
 }
+
+// LOAD DATA
 
 async function loadData() {
 try {
@@ -309,41 +356,59 @@ movements = h.docs.map(d => ({id:d.id,...d.data()}));
 breakdowns = b.docs.map(d => ({id:d.id,...d.data()}));
 
 render();
-document.getElementById('status').textContent = 'Database connected.';
+$('status').textContent = 'Database connected.';
 } catch(e) {
-document.getElementById('status').textContent = 'Database error: ' + e.message;
+$('status').textContent = 'Database error: ' + e.message;
 }
 }
 
 function esc(s='') {
 return String(s).replace(/[&<>"']/g,c => ({
-'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
 }[c]));
 }
 
+// RENDER
+
 function render() {
-machineCount.textContent = machines.length;
-partCount.textContent = parts.length;
-breakdownCount.textContent = breakdowns.length;
+$('machineCount').textContent = machines.length;
+$('partCount').textContent = parts.length;
+$('breakdownCount').textContent = breakdowns.length;
 
-const low = parts.filter(p => Number(p.stock || 0) <= Number(p.min_stock || 0));
-lowCount.textContent = low.length;
+const low = parts.filter(p =>
+Number(p.stock || 0) <= Number(p.min_stock || 0)
+);
 
-lowList.innerHTML = low.length ? low.map(p =>
+$('lowCount').textContent = low.length;
+
+$('lowList').innerHTML = low.length
+? low.map(p =>
 `<div class="item"><b>${esc(p.name)}</b> — Stock: ${p.stock || 0} (Minimum: ${p.min_stock || 0})</div>`
-).join('') : 'Tiada item low stock.';
+).join('')
+: 'Tiada item low stock.';
 
-machineList.innerHTML = machines.map(m =>
-`<div class="item"><h3>${esc(m.name)}</h3>
-<div class="small">${esc(m.line || '')} · ${esc(m.department || '')} · ${esc(m.location || '')}</div>
+$('machineList').innerHTML = machines.map(m =>
+`<div class="item">
+<h3>${esc(m.name)}</h3>
+<div class="small">
+Line: ${esc(m.line || '-')} ·
+Department: ${esc(m.department || '-')} ·
+Model: ${esc(m.model || '-')} ·
+Location: ${esc(m.location || '-')}
+</div>
 <button onclick="viewMachine('${m.id}')">VIEW PARTS</button>
 <button class="secondary" onclick="editMachine('${m.id}')">EDIT</button>
 <button class="danger" onclick="removeMachine('${m.id}')">DELETE</button>
 </div>`
 ).join('') || 'Belum ada mesin.';
 
-partList.innerHTML = parts.map(p =>
-`<div class="item"><h3>${esc(p.name)}</h3>
+$('partList').innerHTML = parts.map(p =>
+`<div class="item">
+<h3>${esc(p.name)}</h3>
 <div class="small">Part No: ${esc(p.part_no || '-')} · Lokasi: ${esc(p.location || '-')}</div>
 <p>Stock: <b>${p.stock || 0}</b> | Minimum: ${p.min_stock || 0}</p>
 <button class="green" onclick="moveStock('${p.id}','IN')">STOCK IN</button>
@@ -354,24 +419,401 @@ partList.innerHTML = parts.map(p =>
 </div>`
 ).join('') || 'Belum ada spare part.';
 
-machineChecks.innerHTML = machines.map(m =>
-`<label style="display:block;font-weight:normal"><input style="width:auto" type="checkbox" value="${m.id}" class="machineCheck"> ${esc(m.name)}</label>`
+$('machineChecks').innerHTML = machines.map(m =>
+`<label class="machine-check">
+<input type="checkbox" value="${m.id}" class="machineCheck">
+${esc(m.name)}
+</label>`
 ).join('') || 'Tambah mesin dahulu.';
 
-historyList.innerHTML = movements.map(h =>
-`<div class="item"><b>${esc(h.partName || 'Spare part')}</b> — ${esc(h.type)} ${h.quantity || 0}
-<div class="small">${esc(h.note || '')} · ${esc(h.user || '')}</div></div>`
+$('historyList').innerHTML = movements.map(h =>
+`<div class="item">
+<b>${esc(h.partName || 'Spare part')}</b> — ${esc(h.type)} ${h.quantity || 0}
+<div class="small">${esc(h.note || '')} · ${esc(h.user || '')}</div>
+</div>`
 ).join('') || 'Tiada rekod.';
 
-const selectedMachine = bMachine.value;
-bMachine.innerHTML = '<option value="">-- Pilih Mesin --</option>' +
-machines.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
-if(machines.some(m => m.id === selectedMachine)) bMachine.value = selectedMachine;
+const selectedMachine = $('bMachine').value;
 
-breakdownList.innerHTML = breakdowns
-.sort((a,b) => String(b.dateTime || '').localeCompare(String(a.dateTime || '')))
-.map(b => {
+$('bMachine').innerHTML =
+'<option value="">-- Pilih Mesin --</option>' +
+machines.map(m =>
+`<option value="${m.id}">${esc(m.name)}</option>`
+).join('');
+
+if(machines.some(m => m.id === selectedMachine)) {
+$('bMachine').value = selectedMachine;
+}
+
+renderBreakdowns();
+}
+
+// MACHINE FUNCTIONS
+
+window.addMachine = async () => {
+if(!$('mName').value.trim()) return alert('Masukkan nama mesin.');
+
+try {
+await addDoc(collection(db,'machines'),{
+name:$('mName').value.trim(),
+line:$('mLine').value,
+department:$('mDept').value,
+model:$('mModel').value,
+location:$('mLocation').value
+});
+
+['mName','mLine','mDept','mModel','mLocation'].forEach(id => {
+$(id).value = '';
+});
+
+await loadData();
+} catch(e) {
+alert('Gagal tambah mesin: ' + e.message);
+}
+};
+
+window.editMachine = async id => {
+const m = machines.find(x => x.id === id);
+if(!m) return;
+
+const name = prompt('Nama mesin:',m.name || '');
+if(name === null) return;
+
+const line = prompt('Line:',m.line || '');
+if(line === null) return;
+
+const department = prompt('Department:',m.department || '');
+if(department === null) return;
+
+const model = prompt('Model mesin:',m.model || '');
+if(model === null) return;
+
+const location = prompt('Location:',m.location || '');
+if(location === null) return;
+
+try {
+await updateDoc(doc(db,'machines',id),{
+name:name.trim(),
+line,
+department,
+model,
+location
+});
+
+alert('Maklumat mesin berjaya dikemaskini.');
+await loadData();
+} catch(e) {
+alert('Gagal kemaskini mesin: ' + e.message);
+}
+};
+
+window.removeMachine = async id => {
+if(!confirm('Padam mesin ini?')) return;
+
+try {
+await deleteDoc(doc(db,'machines',id));
+await loadData();
+} catch(e) {
+alert('Gagal padam mesin: ' + e.message);
+}
+};
+
+// SPARE PART FUNCTIONS
+
+window.addPart = async () => {
+if(!$('pName').value.trim()) return alert('Masukkan nama spare part.');
+
+try {
+const machineIds = [
+...document.querySelectorAll('.machineCheck:checked')
+].map(x => x.value);
+
+await addDoc(collection(db,'spare_parts'),{
+name:$('pName').value.trim(),
+part_no:$('pNo').value,
+stock:Number($('pStock').value || 0),
+min_stock:Number($('pMin').value || 0),
+location:$('pLocation').value,
+machineIds
+});
+
+['pName','pNo','pLocation'].forEach(id => {
+$(id).value = '';
+});
+
+$('pStock').value = 0;
+$('pMin').value = 0;
+
+await loadData();
+} catch(e) {
+alert('Gagal tambah spare part: ' + e.message);
+}
+};
+
+// EDIT SPARE PART + MACHINE SELECTION
+
+window.editPart = id => {
+const p = parts.find(x => x.id === id);
+if(!p) return;
+
+$('editPartId').value = id;
+$('editPName').value = p.name || '';
+$('editPNo').value = p.part_no || '';
+$('editPMin').value = p.min_stock || 0;
+$('editPLocation').value = p.location || '';
+
+$('editMachineChecks').innerHTML = machines.map(m =>
+`<label class="machine-check">
+<input type="checkbox"
+class="editMachineCheck"
+value="${m.id}"
+${(p.machineIds || []).includes(m.id) ? 'checked' : ''}>
+${esc(m.name)}
+</label>`
+).join('') || 'Tambah mesin dahulu.';
+
+$('partEditBox').classList.remove('hidden');
+$('partEditBox').scrollIntoView({behavior:'smooth'});
+};
+
+window.savePartEdit = async () => {
+try {
+const id = $('editPartId').value;
+const name = $('editPName').value.trim();
+
+if(!name) return alert('Masukkan nama spare part.');
+
+const machineIds = [
+...document.querySelectorAll('.editMachineCheck:checked')
+].map(x => x.value);
+
+await updateDoc(doc(db,'spare_parts',id),{
+name,
+part_no:$('editPNo').value.trim(),
+min_stock:Number($('editPMin').value || 0),
+location:$('editPLocation').value.trim(),
+machineIds
+});
+
+alert('Spare part berjaya dikemaskini.');
+cancelPartEdit();
+await loadData();
+
+} catch(e) {
+alert('Gagal kemaskini spare part: ' + e.message);
+}
+};
+
+window.cancelPartEdit = () => {
+$('partEditBox').classList.add('hidden');
+};
+
+window.removePart = async id => {
+if(!confirm('Padam spare part ini?')) return;
+
+try {
+await deleteDoc(doc(db,'spare_parts',id));
+await loadData();
+} catch(e) {
+alert('Gagal padam spare part: ' + e.message);
+}
+};
+
+// STOCK FUNCTIONS
+
+window.moveStock = async (id,type) => {
+const p = parts.find(x => x.id === id);
+if(!p) return;
+
+const quantity = Number(prompt('Masukkan kuantiti:','1'));
+
+if(!Number.isFinite(quantity) || quantity <= 0) {
+return alert('Kuantiti tidak sah.');
+}
+
+const current = Number(p.stock || 0);
+
+if(type === 'OUT' && quantity > current) {
+return alert('Stok tidak mencukupi.');
+}
+
+const stock = type === 'IN'
+? current + quantity
+: current - quantity;
+
+const note = prompt('Catatan (optional):','') || '';
+
+try {
+await updateDoc(doc(db,'spare_parts',id),{stock});
+
+await addDoc(collection(db,'stock_movements'),{
+partId:id,
+partName:p.name,
+type,
+quantity,
+note,
+user:auth.currentUser.email,
+createdAt:serverTimestamp()
+});
+
+await loadData();
+} catch(e) {
+alert('Gagal kemaskini stok: ' + e.message);
+}
+};
+
+// VIEW FUNCTIONS
+
+window.viewMachine = id => {
+const m = machines.find(x => x.id === id);
+if(!m) return;
+
+const linked = parts.filter(p =>
+(p.machineIds || []).includes(id)
+);
+
+$('machineDetail').classList.remove('hidden');
+
+$('machineDetail').innerHTML =
+`<h3>${esc(m.name)} — Spare Parts</h3>` +
+(
+linked.map(p =>
+`<div class="item">${esc(p.name)} (${esc(p.part_no || '-')}) — Stock: ${p.stock || 0}</div>`
+).join('') || 'Tiada spare part dipautkan.'
+);
+
+$('machineDetail').scrollIntoView({behavior:'smooth'});
+};
+
+window.viewPart = id => {
+const p = parts.find(x => x.id === id);
+if(!p) return;
+
+const linked = machines.filter(m =>
+(p.machineIds || []).includes(m.id)
+);
+
+alert(
+'Mesin yang menggunakan ' + p.name + ':\n' +
+(linked.map(m => m.name).join('\n') || 'Tiada mesin dipautkan.')
+);
+};
+
+// BREAKDOWN FUNCTIONS
+
+window.clearBreakdownForm = () => {
+$('bMachine').value = '';
+$('bDate').value = '';
+$('bProblem').value = '';
+$('bCause').value = '';
+$('bAction').value = '';
+$('bTechnician').value = '';
+$('bDowntime').value = '';
+$('bStatus').value = 'Open';
+$('bEditId').value = '';
+$('breakdownFormTitle').textContent = 'Record New Breakdown';
+};
+
+window.saveBreakdown = async () => {
+try {
+const machineId = $('bMachine').value;
+
+if(!machineId) return alert('Sila pilih mesin.');
+if(!$('bDate').value) return alert('Sila masukkan tarikh dan masa.');
+if(!$('bProblem').value.trim()) return alert('Sila masukkan problem description.');
+
+const machine = machines.find(m => m.id === machineId);
+
+const data = {
+machineId,
+machineName:machine ? machine.name : '',
+dateTime:$('bDate').value,
+problem:$('bProblem').value.trim(),
+cause:$('bCause').value.trim(),
+action:$('bAction').value.trim(),
+technician:$('bTechnician').value.trim(),
+downtime:Number($('bDowntime').value || 0),
+status:$('bStatus').value
+};
+
+if($('bEditId').value) {
+await updateDoc(doc(db,'breakdowns',$('bEditId').value),data);
+alert('Breakdown record berjaya dikemaskini.');
+} else {
+await addDoc(collection(db,'breakdowns'),{
+...data,
+createdAt:serverTimestamp()
+});
+alert('Breakdown berjaya direkodkan.');
+}
+
+clearBreakdownForm();
+await loadData();
+
+} catch(e) {
+alert('Gagal simpan breakdown: ' + e.message);
+}
+};
+
+window.editBreakdown = id => {
+const b = breakdowns.find(x => x.id === id);
+if(!b) return;
+
+$('bMachine').value = b.machineId || '';
+$('bDate').value = b.dateTime || '';
+$('bProblem').value = b.problem || '';
+$('bCause').value = b.cause || '';
+$('bAction').value = b.action || '';
+$('bTechnician').value = b.technician || '';
+$('bDowntime').value = b.downtime ?? '';
+$('bStatus').value = b.status || 'Open';
+$('bEditId').value = id;
+
+$('breakdownFormTitle').textContent = 'Edit Breakdown Record';
+
+showTab('breakdowns');
+$('breakdownFormTitle').scrollIntoView({behavior:'smooth'});
+};
+
+window.removeBreakdown = async id => {
+if(!confirm('Padam rekod breakdown ini?')) return;
+
+try {
+await deleteDoc(doc(db,'breakdowns',id));
+alert('Rekod breakdown berjaya dipadam.');
+await loadData();
+} catch(e) {
+alert('Gagal padam: ' + e.message);
+}
+};
+
+// BREAKDOWN SEARCH AND DATE FILTER
+
+function renderBreakdowns() {
+const search = $('breakdownSearch').value.trim().toLowerCase();
+const dateFrom = $('breakdownDateFrom').value;
+const dateTo = $('breakdownDateTo').value;
+
+const filtered = [...breakdowns]
+.filter(b => {
 const machine = machines.find(m => m.id === b.machineId);
+const machineName = b.machineName || (machine ? machine.name : 'Mesin dipadam');
+
+const date = String(b.dateTime || '').slice(0,10);
+
+const matchName = machineName.toLowerCase().includes(search);
+const matchFrom = !dateFrom || date >= dateFrom;
+const matchTo = !dateTo || date <= dateTo;
+
+return matchName && matchFrom && matchTo;
+})
+.sort((a,b) =>
+String(b.dateTime || '').localeCompare(String(a.dateTime || ''))
+);
+
+$('breakdownList').innerHTML = filtered.map(b => {
+const machine = machines.find(m => m.id === b.machineId);
+
 return `<div class="item">
 <h3>${esc(b.machineName || (machine ? machine.name : 'Mesin dipadam'))}</h3>
 <div class="small">${esc(b.dateTime || '-')}</div>
@@ -384,192 +826,31 @@ return `<div class="item">
 <button class="secondary" onclick="editBreakdown('${b.id}')">EDIT</button>
 <button class="danger" onclick="removeBreakdown('${b.id}')">DELETE</button>
 </div>`;
-}).join('') || 'Tiada rekod breakdown.';
+}).join('') || 'Tiada rekod yang sepadan dengan carian.';
+
 }
 
-window.showTab = (id) => {
-document.querySelectorAll('.tab').forEach(x => x.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
+window.resetBreakdownFilter = () => {
+$('breakdownSearch').value = '';
+$('breakdownDateFrom').value = '';
+$('breakdownDateTo').value = '';
+renderBreakdowns();
 };
 
-window.addMachine = async () => {
-if(!mName.value.trim()) return alert('Masukkan nama mesin.');
-await addDoc(collection(db,'machines'),{
-name:mName.value.trim(),line:mLine.value,department:mDept.value,
-model:mModel.value,location:mLocation.value
+// FILTER EVENT LISTENERS
+
+['breakdownSearch','breakdownDateFrom','breakdownDateTo'].forEach(id => {
+$(id).addEventListener('input',renderBreakdowns);
 });
-['mName','mLine','mDept','mModel','mLocation'].forEach(id => document.getElementById(id).value = '');
-await loadData();
-};
 
-window.editMachine = async (id) => {
-const m = machines.find(x => x.id === id);
-const name = prompt('Nama mesin:',m.name);
-if(name === null) return;
-const line = prompt('Line:',m.line || '');
-if(line === null) return;
-const department = prompt('Department:',m.department || '');
-if(department === null) return;
-const location = prompt('Location:',m.location || '');
-if(location === null) return;
-await updateDoc(doc(db,'machines',id),{name,line,department,location});
-await loadData();
-};
+// TABS
 
-window.removeMachine = async (id) => {
-if(!confirm('Padam mesin ini?')) return;
-await deleteDoc(doc(db,'machines',id));
-await loadData();
-};
-
-window.addPart = async () => {
-if(!pName.value.trim()) return alert('Masukkan nama spare part.');
-const machineIds = [...document.querySelectorAll('.machineCheck:checked')].map(x => x.value);
-await addDoc(collection(db,'spare_parts'),{
-name:pName.value.trim(),part_no:pNo.value,
-stock:Number(pStock.value || 0),min_stock:Number(pMin.value || 0),
-location:pLocation.value,machineIds
+window.showTab = id => {
+document.querySelectorAll('.tab').forEach(x => {
+x.classList.add('hidden');
 });
-['pName','pNo','pLocation'].forEach(id => document.getElementById(id).value = '');
-pStock.value = 0;
-pMin.value = 0;
-await loadData();
-};
 
-window.editPart = async (id) => {
-const p = parts.find(x => x.id === id);
-const name = prompt('Part name:',p.name);
-if(name === null) return;
-const part_no = prompt('Part number:',p.part_no || '');
-if(part_no === null) return;
-const min_stock = prompt('Minimum stock:',p.min_stock || 0);
-if(min_stock === null) return;
-const location = prompt('Storage location:',p.location || '');
-if(location === null) return;
-await updateDoc(doc(db,'spare_parts',id),{name,part_no,min_stock:Number(min_stock),location});
-await loadData();
-};
-
-window.removePart = async (id) => {
-if(!confirm('Padam spare part ini?')) return;
-await deleteDoc(doc(db,'spare_parts',id));
-await loadData();
-};
-
-window.moveStock = async (id,type) => {
-const p = parts.find(x => x.id === id);
-const quantity = Number(prompt('Masukkan kuantiti:','1'));
-if(!Number.isFinite(quantity) || quantity <= 0) return alert('Kuantiti tidak sah.');
-const current = Number(p.stock || 0);
-if(type === 'OUT' && quantity > current) return alert('Stok tidak mencukupi.');
-const stock = type === 'IN' ? current + quantity : current - quantity;
-const note = prompt('Catatan (optional):','') || '';
-await updateDoc(doc(db,'spare_parts',id),{stock});
-await addDoc(collection(db,'stock_movements'),{
-partId:id,partName:p.name,type,quantity,note,
-user:auth.currentUser.email,createdAt:serverTimestamp()
-});
-await loadData();
-};
-
-window.viewMachine = (id) => {
-const m = machines.find(x => x.id === id);
-const linked = parts.filter(p => (p.machineIds || []).includes(id));
-machineDetail.classList.remove('hidden');
-machineDetail.innerHTML = `<h3>${esc(m.name)} — Spare Parts</h3>${
-linked.map(p => `<div class="item">${esc(p.name)} (${esc(p.part_no || '-')}) — Stock: ${p.stock || 0}</div>`).join('') || 'Tiada spare part dipautkan.'
-}`;
-machineDetail.scrollIntoView({behavior:'smooth'});
-};
-
-window.viewPart = (id) => {
-const p = parts.find(x => x.id === id);
-const linked = machines.filter(m => (p.machineIds || []).includes(m.id));
-alert('Mesin yang menggunakan ' + p.name + ':\n' +
-(linked.map(m => m.name).join('\n') || 'Tiada mesin dipautkan.'));
-};
-
-// BREAKDOWN HISTORY FUNCTIONS
-
-window.clearBreakdownForm = () => {
-bMachine.value = '';
-bDate.value = '';
-bProblem.value = '';
-bCause.value = '';
-bAction.value = '';
-bTechnician.value = '';
-bDowntime.value = '';
-bStatus.value = 'Open';
-bEditId.value = '';
-breakdownFormTitle.textContent = 'Record New Breakdown';
-};
-
-window.saveBreakdown = async () => {
-try {
-const machineId = bMachine.value;
-if(!machineId) return alert('Sila pilih mesin.');
-if(!bDate.value) return alert('Sila masukkan tarikh dan masa.');
-if(!bProblem.value.trim()) return alert('Sila masukkan problem description.');
-
-const machine = machines.find(m => m.id === machineId);
-const data = {
-machineId,
-machineName:machine ? machine.name : '',
-dateTime:bDate.value,
-problem:bProblem.value.trim(),
-cause:bCause.value.trim(),
-action:bAction.value.trim(),
-technician:bTechnician.value.trim(),
-downtime:Number(bDowntime.value || 0),
-status:bStatus.value
-};
-
-if(bEditId.value) {
-await updateDoc(doc(db,'breakdowns',bEditId.value),data);
-alert('Breakdown record berjaya dikemaskini.');
-} else {
-await addDoc(collection(db,'breakdowns'),{
-...data,
-createdAt:serverTimestamp()
-});
-alert('Breakdown berjaya direkodkan.');
-}
-
-clearBreakdownForm();
-await loadData();
-} catch(e) {
-alert('Gagal simpan breakdown: ' + e.message);
-}
-};
-
-window.editBreakdown = (id) => {
-const b = breakdowns.find(x => x.id === id);
-if(!b) return;
-
-bMachine.value = b.machineId || '';
-bDate.value = b.dateTime || '';
-bProblem.value = b.problem || '';
-bCause.value = b.cause || '';
-bAction.value = b.action || '';
-bTechnician.value = b.technician || '';
-bDowntime.value = b.downtime || '';
-bStatus.value = b.status || 'Open';
-bEditId.value = id;
-
-breakdownFormTitle.textContent = 'Edit Breakdown Record';
-showTab('breakdowns');
-document.getElementById('breakdownFormTitle').scrollIntoView({behavior:'smooth'});
-};
-
-window.removeBreakdown = async (id) => {
-if(!confirm('Padam rekod breakdown ini?')) return;
-try {
-await deleteDoc(doc(db,'breakdowns',id));
-alert('Rekod breakdown berjaya dipadam.');
-await loadData();
-} catch(e) {
-alert('Gagal padam: ' + e.message);
-}
+$(id).classList.remove('hidden');
 };
 
 // BACKUP DATA TO EXCEL
@@ -578,12 +859,15 @@ function excelValue(value) {
 if(value && typeof value.toDate === 'function') {
 return value.toDate().toISOString();
 }
+
 if(value instanceof Date) {
 return value.toISOString();
 }
+
 if(value && typeof value === 'object') {
 return JSON.stringify(value);
 }
+
 return value ?? '';
 }
 
@@ -593,7 +877,7 @@ if(!window.XLSX) {
 return alert('Excel library gagal dimuatkan. Semak sambungan internet dan cuba semula.');
 }
 
-document.getElementById('status').textContent = 'Sedang menyediakan backup...';
+$('status').textContent = 'Sedang menyediakan backup...';
 
 const workbook = XLSX.utils.book_new();
 
@@ -619,7 +903,12 @@ return row;
 });
 
 const worksheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{id:''}]);
-XLSX.utils.book_append_sheet(workbook,worksheet,sheetNames[collectionName]);
+
+XLSX.utils.book_append_sheet(
+workbook,
+worksheet,
+sheetNames[collectionName]
+);
 }
 
 const fileName = 'Maintenance_Hub_Backup_' +
@@ -627,10 +916,11 @@ new Date().toISOString().slice(0,10) + '.xlsx';
 
 XLSX.writeFile(workbook,fileName);
 
-document.getElementById('status').textContent = 'Backup berjaya dimuat turun.';
+$('status').textContent = 'Backup berjaya dimuat turun.';
 alert('Backup berjaya! Simpan fail Excel ini di tempat yang selamat.');
+
 } catch(e) {
-document.getElementById('status').textContent = 'Backup gagal.';
+$('status').textContent = 'Backup gagal.';
 alert('Backup gagal: ' + e.message);
 }
 };
@@ -641,7 +931,8 @@ window.restoreData = () => {
 if(!window.XLSX) {
 return alert('Excel library gagal dimuatkan. Semak sambungan internet.');
 }
-document.getElementById('backupFile').click();
+
+$('backupFile').click();
 };
 
 function parseExcelValue(key,value) {
@@ -650,8 +941,10 @@ if(value === undefined || value === null) return '';
 if(typeof value === 'string') {
 const trimmed = value.trim();
 
-if((trimmed.startsWith('[') && trimmed.endsWith(']')) ||
-(trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+if(
+(trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+(trimmed.startsWith('{') && trimmed.endsWith('}'))
+) {
 try {
 return JSON.parse(trimmed);
 } catch(e) {}
@@ -683,7 +976,7 @@ await batch.commit();
 }
 }
 
-document.getElementById('backupFile').addEventListener('change',async(event) => {
+$('backupFile').addEventListener('change',async event => {
 const file = event.target.files[0];
 if(!file) return;
 
@@ -715,7 +1008,7 @@ return;
 }
 }
 
-document.getElementById('status').textContent = 'Sedang membaca fail backup...';
+$('status').textContent = 'Sedang membaca fail backup...';
 
 const buffer = await file.arrayBuffer();
 const workbook = XLSX.read(buffer,{type:'array'});
@@ -743,6 +1036,7 @@ imported[collectionName] = rows
 .map(row => {
 const data = {...row};
 const id = String(data.id).trim();
+
 delete data.id;
 
 Object.keys(data).forEach(key => {
@@ -760,7 +1054,8 @@ if(totalImported === 0) {
 throw new Error('Tiada rekod dijumpai dalam fail backup.');
 }
 
-// Restore sepenuhnya: kosongkan empat koleksi dahulu.
+// FULL RESTORE
+
 if(choice === '2') {
 for(const collectionName of collectionsToBackup) {
 const snapshot = await getDocs(collection(db,collectionName));
@@ -775,7 +1070,8 @@ batch.delete(item.ref);
 }
 }
 
-// Tambah data: rekod dengan ID yang sudah wujud akan dilangkau.
+// IMPORT DATA
+
 let added = 0;
 let skipped = 0;
 
@@ -796,6 +1092,7 @@ if(choice === '1' && existingIds.has(row.id)) {
 skipped++;
 continue;
 }
+
 rowsToSave.push(row);
 }
 
@@ -808,7 +1105,7 @@ added += rowsToSave.length;
 
 await loadData();
 
-document.getElementById('status').textContent = 'Restore selesai.';
+$('status').textContent = 'Restore selesai.';
 
 if(choice === '1') {
 alert(
@@ -824,8 +1121,9 @@ alert(
 }
 
 } catch(e) {
-document.getElementById('status').textContent = 'Restore gagal.';
+$('status').textContent = 'Restore gagal.';
 alert('Restore gagal: ' + e.message);
+
 } finally {
 event.target.value = '';
 }
