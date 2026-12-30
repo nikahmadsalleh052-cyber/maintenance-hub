@@ -252,6 +252,20 @@ th{background:#f8fafc}
 <button id="restoreBtn" class="warning">Restore Data</button>
 <p id="restoreMessage" class="small"></p>
 </div>
+
+<div class="panel">
+<h3>Import Stock (Excel)</h3>
+<p>Update stok spare part secara pukal menggunakan Part Number.</p>
+<div class="notice">
+Import ini hanya mengubah Current Stock. Nama barang, Part Number, Minimum Stock, Location dan Machine Association tidak akan diubah.
+<br><br>
+Excel mesti mempunyai kolum Part Number dan Stock / Quantity.
+</div>
+<label>Pilih Fail Excel</label>
+<input id="stockImportFile" type="file" accept=".xlsx,.xls,.csv">
+<button id="stockImportBtn" class="success">IMPORT STOCK (EXCEL)</button>
+<p id="stockImportMessage" class="small"></p>
+</div>
 </section>
 </main>
 
@@ -777,6 +791,137 @@ notify("Restore gagal: "+e.message);
 }finally{$("restoreBtn").disabled=false}
 }
 
+// IMPORT STOCK FROM EXCEL
+function normalizeHeader(value){
+return String(value??"")
+.toLowerCase()
+.replace(/[^a-z0-9]/g,"");
+}
+
+function normalizePartNumber(value){
+return String(value??"")
+.trim()
+.toUpperCase()
+.replace(/\s+/g,"");
+}
+
+async function importStockExcel(){
+const file=$("stockImportFile").files[0];
+if(!file)return notify("Pilih fail Excel dahulu.");
+if(!window.XLSX)return notify("Excel library tidak dapat dimuatkan.");
+
+if(!confirm("Import ini akan menetapkan Current Stock mengikut angka dalam Excel berdasarkan Part Number.\n\nBuat backup dahulu sebelum meneruskan. Teruskan?"))return;
+
+const btn=$("stockImportBtn");
+const message=$("stockImportMessage");
+btn.disabled=true;
+message.textContent="Sedang membaca fail Excel...";
+
+try{
+const buffer=await file.arrayBuffer();
+const workbook=XLSX.read(buffer,{type:"array"});
+
+if(!workbook.SheetNames.length)throw new Error("Fail Excel tiada worksheet.");
+
+const sheetName=workbook.SheetNames.includes("SpareParts")?"SpareParts":workbook.SheetNames[0];
+const sheet=workbook.Sheets[sheetName];
+const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+if(!rows.length)throw new Error("Tiada data dijumpai dalam worksheet.");
+
+const headers=Object.keys(rows[0]);
+
+const partHeader=headers.find(h=>{
+const key=normalizeHeader(h);
+return ["partno","partnumber","itemcode","itemnumber","itemno","materialnumber","materialcode"].includes(key);
+});
+
+const stockHeader=headers.find(h=>{
+const key=normalizeHeader(h);
+return ["stock","instock","currentstock","quantity","qty","onhand","balance","availablestock","stockqty"].includes(key);
+});
+
+if(!partHeader)throw new Error("Kolum Part Number tidak dijumpai.");
+if(!stockHeader)throw new Error("Kolum Stock / Quantity tidak dijumpai.");
+
+const partIndex=new Map();
+parts.forEach(part=>{
+const key=normalizePartNumber(part.part_no);
+if(!key)return;
+if(!partIndex.has(key))partIndex.set(key,[]);
+partIndex.get(key).push(part);
+});
+
+let notFound=0,duplicate=0,invalid=0,duplicateExcel=0;
+const seenExcel=new Set();
+const updates=[];
+
+for(const row of rows){
+const partNo=normalizePartNumber(row[partHeader]);
+const rawStock=row[stockHeader];
+
+if(!partNo||rawStock===""){invalid++;continue}
+if(seenExcel.has(partNo)){duplicateExcel++;continue}
+seenExcel.add(partNo);
+
+const stockText=String(rawStock).replace(/,/g,"").trim();
+const stock=Number(stockText);
+
+if(!Number.isFinite(stock)||stock<0){invalid++;continue}
+
+const matches=partIndex.get(partNo);
+if(!matches||matches.length===0){notFound++;continue}
+if(matches.length>1){duplicate++;continue}
+
+updates.push({part:matches[0],stock});
+}
+
+if(!updates.length){
+message.textContent="Tiada stok dikemaskini. Semak format Excel dan Part Number.";
+return;
+}
+
+message.textContent="Mengemaskini "+updates.length+" spare part...";
+
+let updated=0;
+for(let i=0;i<updates.length;i+=400){
+const batch=writeBatch(db);
+const chunk=updates.slice(i,i+400);
+
+chunk.forEach(item=>{
+batch.update(doc(db,collections.parts,item.part.id),{stock:item.stock});
+});
+
+await batch.commit();
+updated+=chunk.length;
+}
+
+await loadData();
+
+message.textContent=
+"Import selesai. Berjaya: "+updated+
+" | Tiada padanan: "+notFound+
+" | Duplicate Firebase: "+duplicate+
+" | Duplicate Excel: "+duplicateExcel+
+" | Data tidak sah: "+invalid;
+
+$("stockImportFile").value="";
+
+notify("Import stok selesai!\n\n"+
+"Berjaya dikemaskini: "+updated+
+"\nPart Number tiada: "+notFound+
+"\nDuplicate Firebase: "+duplicate+
+"\nDuplicate Excel: "+duplicateExcel+
+"\nData tidak sah: "+invalid);
+
+}catch(e){
+message.textContent="Import gagal: "+e.message;
+notify("Import gagal: "+e.message);
+}finally{
+btn.disabled=false;
+}
+}
+
 // LOGIN
 $("loginBtn").addEventListener("click",async()=>{
 const email=$("loginEmail").value.trim();
@@ -830,7 +975,6 @@ $("breakdownCancelBtn").addEventListener("click",resetBreakdownForm);
 $("machineSearch").addEventListener("input",renderMachines);
 $("partSearch").addEventListener("input",renderParts);
 
-// Search machine association; preserve checked selections
 $("partMachineSearch").addEventListener("input",()=>renderMachineCheckboxes());
 $("partMachineOptions").addEventListener("change",event=>{
 if(event.target.name==="partMachine"){
@@ -840,15 +984,12 @@ $("partMachineCount").textContent=selectedPartMachineIds.size+" machine selected
 }
 });
 
-// Search machine dropdown for breakdown
 $("breakdownMachineSearch").addEventListener("input",()=>{
 const selected=$("breakdownMachine").value;
 renderBreakdownMachineSelect(selected);
 });
 
-$("breakdownMachine").addEventListener("change",()=>{
-// Selection is retained when the search field is cleared or changed.
-});
+$("breakdownMachine").addEventListener("change",()=>{});
 
 ["breakdownSearch","breakdownFrom","breakdownTo"].forEach(id=>$(id).addEventListener("input",renderBreakdowns));
 $("resetBreakdownFilter").addEventListener("click",()=>{
@@ -858,9 +999,10 @@ $("breakdownTo").value="";
 renderBreakdowns();
 });
 
-// BACKUP & RESTORE
+// BACKUP, RESTORE & IMPORT STOCK
 $("backupBtn").addEventListener("click",backupData);
 $("restoreBtn").addEventListener("click",restoreData);
+$("stockImportBtn").addEventListener("click",importStockExcel);
 
 // BUTTON ACTIONS
 document.addEventListener("click",async event=>{
