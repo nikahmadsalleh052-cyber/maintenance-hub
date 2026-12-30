@@ -4,9 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Maintenance Hub</title>
-
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
@@ -55,1083 +53,835 @@ th{background:#f8fafc}
 @media(max-width:600px){.container{padding:12px}.login-box{margin:35px 14px}.stat{padding:15px}}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h2>🛠️ MAINTENANCE HUB</h2>
-  <div id="headerUser" class="hidden">
-    <span id="userEmail"></span>
-    <button class="danger" id="logoutBtn">Logout</button>
-  </div>
+<h2>🛠️ MAINTENANCE HUB</h2>
+<div id="headerUser" class="hidden">
+<span id="userEmail"></span>
+<button class="danger" id="logoutBtn">Logout</button>
+</div>
 </header>
 
 <section id="loginSection" class="login-box">
-  <h2>Login</h2>
-  <p class="small">Maintenance Hub System</p>
-  <label>Email</label>
-  <input id="loginEmail" type="email" placeholder="Email">
-  <label>Password</label>
-  <input id="loginPassword" type="password" placeholder="Password">
-  <label style="font-weight:normal">
-    <input id="rememberMe" type="checkbox" checked style="width:auto"> Remember Me
-  </label>
-  <button id="loginBtn" style="width:100%">LOGIN</button>
-  <p id="loginMessage" class="small"></p>
+<h2>Login</h2>
+<p class="small">Maintenance Hub System</p>
+<label>Email</label>
+<input id="loginEmail" type="email" placeholder="Email">
+<label>Password</label>
+<input id="loginPassword" type="password" placeholder="Password">
+<label style="font-weight:normal">
+<input id="rememberMe" type="checkbox" checked style="width:auto"> Remember Me
+</label>
+<button id="loginBtn" style="width:100%">LOGIN</button>
+<p id="loginMessage" class="small"></p>
 </section>
 
 <main id="appSection" class="container hidden">
-
 <nav>
-  <button class="active" data-page="dashboard">Dashboard</button>
-  <button data-page="machines">Machines</button>
-  <button data-page="parts">Spare Parts</button>
-  <button data-page="stock">Stock History</button>
-  <button data-page="breakdowns">Breakdown History</button>
-  <button data-page="backup">Backup & Restore</button>
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="machines">Machines</button>
+<button data-page="parts">Spare Parts</button>
+<button data-page="stock">Stock History</button>
+<button data-page="breakdowns">Breakdown History</button>
+<button data-page="backup">Backup & Restore</button>
 </nav>
 
-<!-- DASHBOARD -->
 <section id="page-dashboard" class="page">
-  <h2>Dashboard</h2>
-
-  <div class="cards">
-    <div class="stat" data-dashboard="machines">
-      <h3>Total Machines</h3>
-      <strong id="machineCount">0</strong>
-    </div>
-    <div class="stat" data-dashboard="parts">
-      <h3>Total Spare Parts</h3>
-      <strong id="partCount">0</strong>
-    </div>
-    <div class="stat" data-dashboard="low">
-      <h3>Low Stock Items</h3>
-      <strong id="lowCount">0</strong>
-    </div>
-    <div class="stat" data-dashboard="breakdowns">
-      <h3>Total Breakdowns</h3>
-      <strong id="breakdownCount">0</strong>
-    </div>
-  </div>
-
-  <div id="dashboardDetail" class="panel hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <h3 id="dashboardDetailTitle">Details</h3>
-      <button class="secondary" id="closeDashboardDetail">Tutup</button>
-    </div>
-    <div id="dashboardDetailContent"></div>
-  </div>
-
-  <div class="panel">
-    <h3>Low Stock Alert</h3>
-    <div id="lowStockList"></div>
-  </div>
+<h2>Dashboard</h2>
+<div class="cards">
+<div class="stat" data-dashboard="machines"><h3>Total Machines</h3><strong id="machineCount">0</strong></div>
+<div class="stat" data-dashboard="parts"><h3>Total Spare Parts</h3><strong id="partCount">0</strong></div>
+<div class="stat" data-dashboard="low"><h3>Low Stock Items</h3><strong id="lowCount">0</strong></div>
+<div class="stat" data-dashboard="breakdowns"><h3>Total Breakdowns</h3><strong id="breakdownCount">0</strong></div>
+</div>
+<div id="dashboardDetail" class="panel hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<h3 id="dashboardDetailTitle">Details</h3>
+<button class="secondary" id="closeDashboardDetail">Tutup</button>
+</div>
+<div id="dashboardDetailContent"></div>
+</div>
+<div class="panel"><h3>Low Stock Alert</h3><div id="lowStockList"></div></div>
 </section>
 
-<!-- MACHINES -->
 <section id="page-machines" class="page hidden">
-  <h2>Machines</h2>
-
-  <div class="panel">
-    <h3 id="machineFormTitle">Add Machine</h3>
-    <form id="machineForm">
-      <input id="machineId" type="hidden">
-      <div class="grid2">
-        <div><label>Machine Name</label><input id="machineName" required></div>
-        <div><label>Line</label><input id="machineLine"></div>
-        <div><label>Department</label><input id="machineDepartment"></div>
-        <div><label>Model</label><input id="machineModel"></div>
-        <div><label>Location</label><input id="machineLocation"></div>
-      </div>
-      <div class="form-buttons">
-        <button type="submit" id="machineSaveBtn">Save Machine</button>
-        <button type="button" class="secondary hidden" id="machineCancelBtn">Cancel Edit</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h3>Machine List</h3>
-    <input id="machineSearch" placeholder="Search machine...">
-    <div id="machineList"></div>
-  </div>
-
-  <div id="machineDetail" class="panel hidden"></div>
+<h2>Machines</h2>
+<div class="panel">
+<h3 id="machineFormTitle">Add Machine</h3>
+<form id="machineForm">
+<input id="machineId" type="hidden">
+<div class="grid2">
+<div><label>Machine Name</label><input id="machineName" required></div>
+<div><label>Line</label><input id="machineLine"></div>
+<div><label>Department</label><input id="machineDepartment"></div>
+<div><label>Model</label><input id="machineModel"></div>
+<div><label>Location</label><input id="machineLocation"></div>
+</div>
+<div class="form-buttons">
+<button type="submit" id="machineSaveBtn">Save Machine</button>
+<button type="button" class="secondary hidden" id="machineCancelBtn">Cancel Edit</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Machine List</h3>
+<input id="machineSearch" placeholder="Search machine...">
+<div id="machineList"></div>
+</div>
+<div id="machineDetail" class="panel hidden"></div>
 </section>
 
-<!-- SPARE PARTS -->
 <section id="page-parts" class="page hidden">
-  <h2>Spare Parts</h2>
-
-  <div class="panel">
-    <h3 id="partFormTitle">Add Spare Part</h3>
-    <form id="partForm">
-      <input id="partId" type="hidden">
-      <div class="grid2">
-        <div><label>Part Name</label><input id="partName" required></div>
-        <div><label>Part Number</label><input id="partNumber"></div>
-        <div><label>Current Stock</label><input id="partStock" type="number" min="0" value="0" required></div>
-        <div><label>Minimum Stock</label><input id="partMinStock" type="number" min="0" value="0"></div>
-        <div><label>Storage Location</label><input id="partLocation"></div>
-      </div>
-      <label>Machine Association</label>
-      <div id="partMachineOptions" class="checkbox-list"></div>
-      <div class="form-buttons">
-        <button type="submit" id="partSaveBtn">Save Spare Part</button>
-        <button type="button" class="secondary hidden" id="partCancelBtn">Cancel Edit</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h3>Spare Part List</h3>
-    <input id="partSearch" placeholder="Search spare part...">
-    <div id="partList"></div>
-  </div>
-
-  <div id="partDetail" class="panel hidden"></div>
+<h2>Spare Parts</h2>
+<div class="panel">
+<h3 id="partFormTitle">Add Spare Part</h3>
+<form id="partForm">
+<input id="partId" type="hidden">
+<div class="grid2">
+<div><label>Part Name</label><input id="partName" required></div>
+<div><label>Part Number</label><input id="partNumber"></div>
+<div><label>Current Stock</label><input id="partStock" type="number" min="0" value="0" required></div>
+<div><label>Minimum Stock</label><input id="partMinStock" type="number" min="0" value="0"></div>
+<div><label>Storage Location</label><input id="partLocation"></div>
+</div>
+<label>Machine Association</label>
+<input id="partMachineSearch" type="search" placeholder="🔍 Search machine name...">
+<div id="partMachineOptions" class="checkbox-list"></div>
+<p id="partMachineCount" class="small">0 machine selected</p>
+<div class="form-buttons">
+<button type="submit" id="partSaveBtn">Save Spare Part</button>
+<button type="button" class="secondary hidden" id="partCancelBtn">Cancel Edit</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Spare Part List</h3>
+<input id="partSearch" placeholder="Search spare part...">
+<div id="partList"></div>
+</div>
+<div id="partDetail" class="panel hidden"></div>
 </section>
 
-<!-- STOCK -->
 <section id="page-stock" class="page hidden">
-  <h2>Stock Management</h2>
-
-  <div class="panel">
-    <h3>Stock IN / OUT</h3>
-    <form id="stockForm">
-      <label>Select Spare Part</label>
-      <select id="stockPart" required></select>
-      <div class="grid2">
-        <div>
-          <label>Transaction Type</label>
-          <select id="stockType">
-            <option value="IN">Stock IN</option>
-            <option value="OUT">Stock OUT</option>
-          </select>
-        </div>
-        <div><label>Quantity</label><input id="stockQuantity" type="number" min="1" required></div>
-      </div>
-      <label>Note</label>
-      <input id="stockNote" placeholder="Remark">
-      <button type="submit">Submit Stock</button>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h3>Stock Movement History</h3>
-    <div id="stockHistory"></div>
-  </div>
+<h2>Stock Management</h2>
+<div class="panel">
+<h3>Stock IN / OUT</h3>
+<form id="stockForm">
+<label>Select Spare Part</label>
+<select id="stockPart" required></select>
+<div class="grid2">
+<div><label>Transaction Type</label>
+<select id="stockType"><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select>
+</div>
+<div><label>Quantity</label><input id="stockQuantity" type="number" min="1" required></div>
+</div>
+<label>Note</label>
+<input id="stockNote" placeholder="Remark">
+<button type="submit">Submit Stock</button>
+</form>
+</div>
+<div class="panel"><h3>Stock Movement History</h3><div id="stockHistory"></div></div>
 </section>
 
-<!-- BREAKDOWNS -->
 <section id="page-breakdowns" class="page hidden">
-  <h2>Breakdown History</h2>
-
-  <div class="panel">
-    <h3 id="breakdownFormTitle">Add Breakdown</h3>
-    <form id="breakdownForm">
-      <input id="breakdownId" type="hidden">
-      <label>Machine</label>
-      <select id="breakdownMachine" required></select>
-
-      <div class="grid2">
-        <div><label>Date & Time</label><input id="breakdownDate" type="datetime-local" required></div>
-        <div><label>Downtime (Hours)</label><input id="breakdownDowntime" type="number" min="0" step="0.1"></div>
-      </div>
-
-      <label>Problem</label>
-      <textarea id="breakdownProblem" required></textarea>
-      <label>Root Cause</label>
-      <textarea id="breakdownCause"></textarea>
-      <label>Action Taken</label>
-      <textarea id="breakdownAction"></textarea>
-
-      <div class="grid2">
-        <div><label>Technician</label><input id="breakdownTechnician"></div>
-        <div>
-          <label>Status</label>
-          <select id="breakdownStatus">
-            <option value="Open">Open</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Closed">Closed</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="form-buttons">
-        <button type="submit" id="breakdownSaveBtn">Save Breakdown</button>
-        <button type="button" class="secondary hidden" id="breakdownCancelBtn">Cancel Edit</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h3>Search & Filter</h3>
-    <div class="grid2">
-      <div><label>Machine Name</label><input id="breakdownSearch" placeholder="Search machine name"></div>
-      <div><label>From Date</label><input id="breakdownFrom" type="date"></div>
-      <div><label>To Date</label><input id="breakdownTo" type="date"></div>
-    </div>
-    <button id="resetBreakdownFilter" class="secondary">Reset Filter</button>
-  </div>
-
-  <div class="panel">
-    <h3>Breakdown Records</h3>
-    <div id="breakdownList"></div>
-  </div>
+<h2>Breakdown History</h2>
+<div class="panel">
+<h3 id="breakdownFormTitle">Add Breakdown</h3>
+<form id="breakdownForm">
+<input id="breakdownId" type="hidden">
+<label>Search Machine</label>
+<input id="breakdownMachineSearch" type="search" placeholder="🔍 Type machine name to search...">
+<label>Machine</label>
+<select id="breakdownMachine" required></select>
+<div class="grid2">
+<div><label>Date & Time</label><input id="breakdownDate" type="datetime-local" required></div>
+<div><label>Downtime (Hours)</label><input id="breakdownDowntime" type="number" min="0" step="0.1"></div>
+</div>
+<label>Problem</label>
+<textarea id="breakdownProblem" required></textarea>
+<label>Root Cause</label>
+<textarea id="breakdownCause"></textarea>
+<label>Action Taken</label>
+<textarea id="breakdownAction"></textarea>
+<div class="grid2">
+<div><label>Technician</label><input id="breakdownTechnician"></div>
+<div><label>Status</label>
+<select id="breakdownStatus">
+<option value="Open">Open</option>
+<option value="In Progress">In Progress</option>
+<option value="Closed">Closed</option>
+</select>
+</div>
+</div>
+<div class="form-buttons">
+<button type="submit" id="breakdownSaveBtn">Save Breakdown</button>
+<button type="button" class="secondary hidden" id="breakdownCancelBtn">Cancel Edit</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Search & Filter</h3>
+<div class="grid2">
+<div><label>Machine Name</label><input id="breakdownSearch" placeholder="Search machine name"></div>
+<div><label>From Date</label><input id="breakdownFrom" type="date"></div>
+<div><label>To Date</label><input id="breakdownTo" type="date"></div>
+</div>
+<button id="resetBreakdownFilter" class="secondary">Reset Filter</button>
+</div>
+<div class="panel"><h3>Breakdown Records</h3><div id="breakdownList"></div></div>
 </section>
 
-<!-- BACKUP -->
 <section id="page-backup" class="page hidden">
-  <h2>Backup & Restore</h2>
-
-  <div class="panel">
-    <h3>Backup Data</h3>
-    <p>Download semua data Maintenance Hub ke dalam satu fail Excel.</p>
-    <button id="backupBtn" class="success">Download Backup Excel</button>
-  </div>
-
-  <div class="panel">
-    <h3>Restore Data</h3>
-    <p>Pilih fail backup Excel yang pernah dimuat turun.</p>
-    <input id="restoreFile" type="file" accept=".xlsx,.xls">
-    <label>Restore Method</label>
-    <select id="restoreMode">
-      <option value="merge">Add data / Skip existing records</option>
-      <option value="replace">Replace all existing data</option>
-    </select>
-    <div class="notice">
-      Replace akan memadam semua rekod sedia ada dalam empat koleksi sebelum memasukkan data backup. Pastikan fail backup betul.
-    </div>
-    <button id="restoreBtn" class="warning">Restore Data</button>
-    <p id="restoreMessage" class="small"></p>
-  </div>
+<h2>Backup & Restore</h2>
+<div class="panel">
+<h3>Backup Data</h3>
+<p>Download semua data Maintenance Hub ke dalam satu fail Excel.</p>
+<button id="backupBtn" class="success">Download Backup Excel</button>
+</div>
+<div class="panel">
+<h3>Restore Data</h3>
+<p>Pilih fail backup Excel yang pernah dimuat turun.</p>
+<input id="restoreFile" type="file" accept=".xlsx,.xls">
+<label>Restore Method</label>
+<select id="restoreMode">
+<option value="merge">Add data / Skip existing records</option>
+<option value="replace">Replace all existing data</option>
+</select>
+<div class="notice">Replace akan memadam semua rekod sedia ada dalam empat koleksi sebelum memasukkan data backup. Pastikan fail backup betul.</div>
+<button id="restoreBtn" class="warning">Restore Data</button>
+<p id="restoreMessage" class="small"></p>
+</div>
 </section>
-
 </main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut,
-  setPersistence,
-  browserLocalPersistence,
-  browserSessionPersistence
+getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,
+setPersistence,browserLocalPersistence,browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
 import {
-  getFirestore,
-  collection,
-  getDocs,
-  addDoc,
-  doc,
-  updateDoc,
-  deleteDoc,
-  writeBatch,
-  serverTimestamp
+getFirestore,collection,getDocs,addDoc,doc,updateDoc,deleteDoc,
+writeBatch,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyACt1-yo7W9Vgu-NyIezhkiiSqsamXnQcQ",
-  authDomain: "maintenance-hub-490fb.firebaseapp.com",
-  projectId: "maintenance-hub-490fb",
-  storageBucket: "maintenance-hub-490fb.firebasestorage.app",
-  messagingSenderId: "300939437390",
-  appId: "1:300939437390:web:f917df3e07af9dfa3cea1f",
-  measurementId: "G-QW9F0X2C4F"
+const firebaseConfig={
+apiKey:"AIzaSyACt1-yo7W9Vgu-NyIezhkiiSqsamXnQcQ",
+authDomain:"maintenance-hub-490fb.firebaseapp.com",
+projectId:"maintenance-hub-490fb",
+storageBucket:"maintenance-hub-490fb.firebasestorage.app",
+messagingSenderId:"300939437390",
+appId:"1:300939437390:web:f917df3e07af9dfa3cea1f",
+measurementId:"G-QW9F0X2C4F"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
 
-const $ = id => document.getElementById(id);
+let machines=[],parts=[],movements=[],breakdowns=[],currentUser=null;
+let selectedPartMachineIds=new Set();
 
-let machines = [];
-let parts = [];
-let movements = [];
-let breakdowns = [];
-let currentUser = null;
-
-const collections = {
-  machines: "machines",
-  parts: "spare_parts",
-  movements: "stock_movements",
-  breakdowns: "breakdowns"
+const collections={
+machines:"machines",
+parts:"spare_parts",
+movements:"stock_movements",
+breakdowns:"breakdowns"
 };
 
-function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
+function notify(message){alert(message)}
+function dateText(value){
+if(!value)return "-";
+if(value.toDate)return value.toDate().toLocaleString("ms-MY");
+const d=new Date(value);
+return isNaN(d)?String(value):d.toLocaleString("ms-MY");
+}
+function dateInputValue(value){
+const d=value?new Date(value):new Date();
+const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+return local.toISOString().slice(0,16);
 }
 
-function notify(message) {
-  alert(message);
+async function loadData(){
+const [m,p,s,b]=await Promise.all([
+getDocs(collection(db,collections.machines)),
+getDocs(collection(db,collections.parts)),
+getDocs(collection(db,collections.movements)),
+getDocs(collection(db,collections.breakdowns))
+]);
+machines=m.docs.map(x=>({id:x.id,...x.data()}));
+parts=p.docs.map(x=>({id:x.id,...x.data()}));
+movements=s.docs.map(x=>({id:x.id,...x.data()}));
+breakdowns=b.docs.map(x=>({id:x.id,...x.data()}));
+renderAll();
 }
 
-function dateText(value) {
-  if (!value) return "-";
-  if (value.toDate) return value.toDate().toLocaleString("ms-MY");
-  const d = new Date(value);
-  return isNaN(d) ? String(value) : d.toLocaleString("ms-MY");
+function lowStockParts(){
+return parts.filter(p=>Number(p.stock||0)<=Number(p.min_stock||0));
 }
 
-function dateInputValue(value) {
-  const d = value ? new Date(value) : new Date();
-  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0,16);
+function renderAll(){
+renderDashboard();
+renderMachines();
+renderParts();
+renderStock();
+renderBreakdowns();
+renderSelects();
+renderMachineCheckboxes();
 }
 
-async function loadData() {
-  const [m,p,s,b] = await Promise.all([
-    getDocs(collection(db, collections.machines)),
-    getDocs(collection(db, collections.parts)),
-    getDocs(collection(db, collections.movements)),
-    getDocs(collection(db, collections.breakdowns))
-  ]);
-
-  machines = m.docs.map(x => ({id:x.id, ...x.data()}));
-  parts = p.docs.map(x => ({id:x.id, ...x.data()}));
-  movements = s.docs.map(x => ({id:x.id, ...x.data()}));
-  breakdowns = b.docs.map(x => ({id:x.id, ...x.data()}));
-
-  renderAll();
+function renderDashboard(){
+$("machineCount").textContent=machines.length;
+$("partCount").textContent=parts.length;
+$("lowCount").textContent=lowStockParts().length;
+$("breakdownCount").textContent=breakdowns.length;
+const low=lowStockParts();
+$("lowStockList").innerHTML=low.length?low.map(p=>`
+<div class="item"><b>${esc(p.name)}</b> (${esc(p.part_no||"-")})
+<div class="small">Stock: ${Number(p.stock||0)} | Minimum: ${Number(p.min_stock||0)}</div></div>
+`).join(""):'<div class="empty">Tiada spare part di bawah paras minimum.</div>';
 }
 
-function lowStockParts() {
-  return parts.filter(p => Number(p.stock || 0) <= Number(p.min_stock || 0));
+function showDashboardDetail(type){
+let title="",html="";
+if(type==="machines"){title="All Machines";html=machineTable(machines)}
+else if(type==="parts"){title="All Spare Parts";html=partTable(parts)}
+else if(type==="low"){title="Low Stock Items";html=partTable(lowStockParts())}
+else if(type==="breakdowns"){title="All Breakdown Records";html=breakdownTable(breakdowns)}
+$("dashboardDetailTitle").textContent=title;
+$("dashboardDetailContent").innerHTML=html;
+$("dashboardDetail").classList.remove("hidden");
+$("dashboardDetail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-function renderAll() {
-  renderDashboard();
-  renderMachines();
-  renderParts();
-  renderStock();
-  renderBreakdowns();
-  renderSelects();
-  renderMachineCheckboxes();
+function machineTable(data){
+if(!data.length)return '<div class="empty">Tiada rekod mesin.</div>';
+return `<div class="table-wrap"><table>
+<thead><tr><th>Machine</th><th>Line</th><th>Department</th><th>Model</th><th>Location</th></tr></thead>
+<tbody>${data.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.line)}</td><td>${esc(m.department)}</td><td>${esc(m.model)}</td><td>${esc(m.location)}</td></tr>`).join("")}</tbody>
+</table></div>`;
+}
+function partTable(data){
+if(!data.length)return '<div class="empty">Tiada rekod spare part.</div>';
+return `<div class="table-wrap"><table>
+<thead><tr><th>Part Name</th><th>Part No.</th><th>Stock</th><th>Min Stock</th><th>Location</th></tr></thead>
+<tbody>${data.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.part_no)}</td><td>${Number(p.stock||0)}</td><td>${Number(p.min_stock||0)}</td><td>${esc(p.location)}</td></tr>`).join("")}</tbody>
+</table></div>`;
+}
+function breakdownTable(data){
+if(!data.length)return '<div class="empty">Tiada rekod breakdown.</div>';
+return `<div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Machine</th><th>Problem</th><th>Technician</th><th>Status</th></tr></thead>
+<tbody>${data.map(b=>`<tr><td>${esc(dateText(b.dateTime))}</td><td>${esc(b.machineName)}</td><td>${esc(b.problem)}</td><td>${esc(b.technician)}</td><td>${esc(b.status)}</td></tr>`).join("")}</tbody>
+</table></div>`;
 }
 
-function renderDashboard() {
-  $("machineCount").textContent = machines.length;
-  $("partCount").textContent = parts.length;
-  $("lowCount").textContent = lowStockParts().length;
-  $("breakdownCount").textContent = breakdowns.length;
-
-  const low = lowStockParts();
-  $("lowStockList").innerHTML = low.length ? low.map(p => `
-    <div class="item">
-      <b>${esc(p.name)}</b> (${esc(p.part_no || "-")})
-      <div class="small">Stock: ${Number(p.stock || 0)} | Minimum: ${Number(p.min_stock || 0)}</div>
-    </div>
-  `).join("") : '<div class="empty">Tiada spare part di bawah paras minimum.</div>';
+function renderMachines(){
+const search=$("machineSearch").value.toLowerCase();
+const data=machines.filter(m=>[m.name,m.line,m.department,m.model,m.location].join(" ").toLowerCase().includes(search));
+$("machineList").innerHTML=data.length?`
+<div class="table-wrap"><table>
+<thead><tr><th>Machine</th><th>Line</th><th>Department</th><th>Model</th><th>Location</th><th>Action</th></tr></thead>
+<tbody>${data.map(m=>`<tr>
+<td>${esc(m.name)}</td><td>${esc(m.line)}</td><td>${esc(m.department)}</td><td>${esc(m.model)}</td><td>${esc(m.location)}</td>
+<td><div class="actions">
+<button data-action="machine-detail" data-id="${esc(m.id)}">View</button>
+<button class="warning" data-action="machine-edit" data-id="${esc(m.id)}">Edit</button>
+<button class="danger" data-action="machine-delete" data-id="${esc(m.id)}">Delete</button>
+</div></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Tiada mesin dijumpai.</div>';
 }
 
-function showDashboardDetail(type) {
-  let title = "";
-  let html = "";
-
-  if (type === "machines") {
-    title = "All Machines";
-    html = machineTable(machines);
-  } else if (type === "parts") {
-    title = "All Spare Parts";
-    html = partTable(parts);
-  } else if (type === "low") {
-    title = "Low Stock Items";
-    html = partTable(lowStockParts());
-  } else if (type === "breakdowns") {
-    title = "All Breakdown Records";
-    html = breakdownTable(breakdowns);
-  }
-
-  $("dashboardDetailTitle").textContent = title;
-  $("dashboardDetailContent").innerHTML = html;
-  $("dashboardDetail").classList.remove("hidden");
-  $("dashboardDetail").scrollIntoView({behavior:"smooth", block:"start"});
+function renderParts(){
+const search=$("partSearch").value.toLowerCase();
+const data=parts.filter(p=>[p.name,p.part_no,p.location].join(" ").toLowerCase().includes(search));
+$("partList").innerHTML=data.length?`
+<div class="table-wrap"><table>
+<thead><tr><th>Part Name</th><th>Part No.</th><th>Stock</th><th>Min Stock</th><th>Location</th><th>Action</th></tr></thead>
+<tbody>${data.map(p=>`<tr>
+<td>${esc(p.name)}</td><td>${esc(p.part_no)}</td><td>${Number(p.stock||0)}</td><td>${Number(p.min_stock||0)}</td><td>${esc(p.location)}</td>
+<td><div class="actions">
+<button data-action="part-detail" data-id="${esc(p.id)}">View</button>
+<button class="warning" data-action="part-edit" data-id="${esc(p.id)}">Edit</button>
+<button class="danger" data-action="part-delete" data-id="${esc(p.id)}">Delete</button>
+</div></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Tiada spare part dijumpai.</div>';
 }
 
-function machineTable(data) {
-  if (!data.length) return '<div class="empty">Tiada rekod mesin.</div>';
-  return `<div class="table-wrap"><table>
-    <thead><tr><th>Machine</th><th>Line</th><th>Department</th><th>Model</th><th>Location</th></tr></thead>
-    <tbody>${data.map(m => `<tr>
-      <td>${esc(m.name)}</td><td>${esc(m.line)}</td>
-      <td>${esc(m.department)}</td><td>${esc(m.model)}</td><td>${esc(m.location)}</td>
-    </tr>`).join("")}</tbody>
-  </table></div>`;
+/* MACHINE SEARCH UNTUK SPARE PART */
+function renderMachineCheckboxes(selected=null){
+if(selected!==null)selectedPartMachineIds=new Set(selected);
+const search=$("partMachineSearch").value.toLowerCase();
+const filtered=machines.filter(m=>(m.name||"").toLowerCase().includes(search));
+$("partMachineOptions").innerHTML=filtered.length?filtered.map(m=>`
+<label>
+<input type="checkbox" name="partMachine" value="${esc(m.id)}" ${selectedPartMachineIds.has(m.id)?"checked":""}>
+${esc(m.name)}
+</label>`).join(""):'<span class="small">Tiada mesin dijumpai.</span>';
+$("partMachineCount").textContent=selectedPartMachineIds.size+" machine selected";
 }
 
-function partTable(data) {
-  if (!data.length) return '<div class="empty">Tiada rekod spare part.</div>';
-  return `<div class="table-wrap"><table>
-    <thead><tr><th>Part Name</th><th>Part No.</th><th>Stock</th><th>Min Stock</th><th>Location</th></tr></thead>
-    <tbody>${data.map(p => `<tr>
-      <td>${esc(p.name)}</td><td>${esc(p.part_no)}</td>
-      <td>${Number(p.stock || 0)}</td><td>${Number(p.min_stock || 0)}</td>
-      <td>${esc(p.location)}</td>
-    </tr>`).join("")}</tbody>
-  </table></div>`;
+function renderBreakdownMachineSelect(selectedId=""){
+const search=$("breakdownMachineSearch").value.toLowerCase();
+const selectedMachine=machines.find(m=>m.id===selectedId);
+const filtered=machines.filter(m=>(m.name||"").toLowerCase().includes(search));
+let options='<option value="">-- Select Machine --</option>';
+
+if(selectedMachine&&!filtered.some(m=>m.id===selectedId)){
+options+=`<option value="${esc(selectedMachine.id)}" selected>${esc(selectedMachine.name)}</option>`;
+}
+options+=filtered.map(m=>`<option value="${esc(m.id)}" ${m.id===selectedId?"selected":""}>${esc(m.name)}</option>`).join("");
+$("breakdownMachine").innerHTML=options;
 }
 
-function breakdownTable(data) {
-  if (!data.length) return '<div class="empty">Tiada rekod breakdown.</div>';
-  return `<div class="table-wrap"><table>
-    <thead><tr><th>Date</th><th>Machine</th><th>Problem</th><th>Technician</th><th>Status</th></tr></thead>
-    <tbody>${data.map(b => `<tr>
-      <td>${esc(dateText(b.dateTime))}</td>
-      <td>${esc(b.machineName)}</td>
-      <td>${esc(b.problem)}</td>
-      <td>${esc(b.technician)}</td>
-      <td>${esc(b.status)}</td>
-    </tr>`).join("")}</tbody>
-  </table></div>`;
+function renderSelects(){
+$("stockPart").innerHTML='<option value="">-- Select Spare Part --</option>'+
+parts.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.part_no||"-")}) — Stock: ${Number(p.stock||0)}</option>`).join("");
+renderBreakdownMachineSelect($("breakdownMachine").value);
 }
 
-function renderMachines() {
-  const search = $("machineSearch").value.toLowerCase();
-  const data = machines.filter(m =>
-    [m.name,m.line,m.department,m.model,m.location].join(" ").toLowerCase().includes(search)
-  );
-
-  $("machineList").innerHTML = data.length ? `
-    <div class="table-wrap"><table>
-      <thead><tr><th>Machine</th><th>Line</th><th>Department</th><th>Model</th><th>Location</th><th>Action</th></tr></thead>
-      <tbody>${data.map(m => `<tr>
-        <td>${esc(m.name)}</td>
-        <td>${esc(m.line)}</td>
-        <td>${esc(m.department)}</td>
-        <td>${esc(m.model)}</td>
-        <td>${esc(m.location)}</td>
-        <td><div class="actions">
-          <button data-action="machine-detail" data-id="${esc(m.id)}">View</button>
-          <button class="warning" data-action="machine-edit" data-id="${esc(m.id)}">Edit</button>
-          <button class="danger" data-action="machine-delete" data-id="${esc(m.id)}">Delete</button>
-        </div></td>
-      </tr>`).join("")}</tbody>
-    </table></div>` : '<div class="empty">Tiada mesin dijumpai.</div>';
+function renderStock(){
+$("stockHistory").innerHTML=movements.length?`
+<div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Part</th><th>Type</th><th>Quantity</th><th>Note</th><th>User</th></tr></thead>
+<tbody>${[...movements].sort((a,b)=>{
+const da=a.createdAt?.toDate?a.createdAt.toDate():new Date(a.createdAt||0);
+const dbb=b.createdAt?.toDate?b.createdAt.toDate():new Date(b.createdAt||0);
+return dbb-da;
+}).map(h=>`<tr><td>${esc(dateText(h.createdAt))}</td><td>${esc(h.partName)}</td><td>${esc(h.type)}</td><td>${Number(h.quantity||0)}</td><td>${esc(h.note)}</td><td>${esc(h.user)}</td></tr>`).join("")}</tbody>
+</table></div>`:'<div class="empty">Tiada sejarah stok.</div>';
 }
 
-function renderParts() {
-  const search = $("partSearch").value.toLowerCase();
-  const data = parts.filter(p =>
-    [p.name,p.part_no,p.location].join(" ").toLowerCase().includes(search)
-  );
+function renderBreakdowns(){
+const search=$("breakdownSearch").value.toLowerCase();
+const from=$("breakdownFrom").value;
+const to=$("breakdownTo").value;
+const data=breakdowns.filter(b=>{
+const machineMatch=(b.machineName||"").toLowerCase().includes(search);
+const date=b.dateTime?new Date(b.dateTime):null;
+const fromMatch=!from||(date&&date>=new Date(from+"T00:00:00"));
+const toMatch=!to||(date&&date<=new Date(to+"T23:59:59"));
+return machineMatch&&fromMatch&&toMatch;
+}).sort((a,b)=>new Date(b.dateTime||0)-new Date(a.dateTime||0));
 
-  $("partList").innerHTML = data.length ? `
-    <div class="table-wrap"><table>
-      <thead><tr><th>Part Name</th><th>Part No.</th><th>Stock</th><th>Min Stock</th><th>Location</th><th>Action</th></tr></thead>
-      <tbody>${data.map(p => `<tr>
-        <td>${esc(p.name)}</td>
-        <td>${esc(p.part_no)}</td>
-        <td>${Number(p.stock || 0)}</td>
-        <td>${Number(p.min_stock || 0)}</td>
-        <td>${esc(p.location)}</td>
-        <td><div class="actions">
-          <button data-action="part-detail" data-id="${esc(p.id)}">View</button>
-          <button class="warning" data-action="part-edit" data-id="${esc(p.id)}">Edit</button>
-          <button class="danger" data-action="part-delete" data-id="${esc(p.id)}">Delete</button>
-        </div></td>
-      </tr>`).join("")}</tbody>
-    </table></div>` : '<div class="empty">Tiada spare part dijumpai.</div>';
+$("breakdownList").innerHTML=data.length?`
+<div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Machine</th><th>Problem</th><th>Cause</th><th>Action</th><th>Technician</th><th>Downtime</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>${data.map(b=>`<tr>
+<td>${esc(dateText(b.dateTime))}</td><td>${esc(b.machineName)}</td><td>${esc(b.problem)}</td><td>${esc(b.cause)}</td><td>${esc(b.action)}</td><td>${esc(b.technician)}</td><td>${Number(b.downtime||0)}</td><td>${esc(b.status)}</td>
+<td><div class="actions">
+<button class="warning" data-action="breakdown-edit" data-id="${esc(b.id)}">Edit</button>
+<button class="danger" data-action="breakdown-delete" data-id="${esc(b.id)}">Delete</button>
+</div></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Tiada rekod breakdown yang sepadan.</div>';
 }
 
-function renderMachineCheckboxes(selected = []) {
-  $("partMachineOptions").innerHTML = machines.length ? machines.map(m => `
-    <label><input type="checkbox" name="partMachine" value="${esc(m.id)}" ${selected.includes(m.id) ? "checked" : ""}>
-    ${esc(m.name)}</label>
-  `).join("") : '<span class="small">Tambah mesin dahulu.</span>';
+function resetMachineForm(){
+$("machineForm").reset();
+$("machineId").value="";
+$("machineFormTitle").textContent="Add Machine";
+$("machineSaveBtn").textContent="Save Machine";
+$("machineCancelBtn").classList.add("hidden");
+}
+function resetPartForm(){
+$("partForm").reset();
+$("partId").value="";
+$("partStock").value=0;
+$("partMinStock").value=0;
+$("partFormTitle").textContent="Add Spare Part";
+$("partSaveBtn").textContent="Save Spare Part";
+$("partCancelBtn").classList.add("hidden");
+selectedPartMachineIds=new Set();
+renderMachineCheckboxes();
+}
+function resetBreakdownForm(){
+$("breakdownForm").reset();
+$("breakdownId").value="";
+$("breakdownDate").value=dateInputValue();
+$("breakdownFormTitle").textContent="Add Breakdown";
+$("breakdownSaveBtn").textContent="Save Breakdown";
+$("breakdownCancelBtn").classList.add("hidden");
+$("breakdownMachineSearch").value="";
+renderBreakdownMachineSelect("");
 }
 
-function renderSelects() {
-  $("stockPart").innerHTML = '<option value="">-- Select Spare Part --</option>' +
-    parts.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.part_no || "-")}) — Stock: ${Number(p.stock || 0)}</option>`).join("");
-
-  $("breakdownMachine").innerHTML = '<option value="">-- Select Machine --</option>' +
-    machines.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+async function saveMachine(event){
+event.preventDefault();
+const id=$("machineId").value;
+const data={
+name:$("machineName").value.trim(),
+line:$("machineLine").value.trim(),
+department:$("machineDepartment").value.trim(),
+model:$("machineModel").value.trim(),
+location:$("machineLocation").value.trim()
+};
+if(!data.name)return notify("Masukkan nama mesin.");
+try{
+if(id)await updateDoc(doc(db,collections.machines,id),data);
+else await addDoc(collection(db,collections.machines),data);
+resetMachineForm();
+await loadData();
+notify("Maklumat mesin berjaya disimpan.");
+}catch(e){notify("Gagal simpan mesin: "+e.message)}
 }
 
-function renderStock() {
-  $("stockHistory").innerHTML = movements.length ? `
-    <div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Part</th><th>Type</th><th>Quantity</th><th>Note</th><th>User</th></tr></thead>
-      <tbody>${[...movements].sort((a,b) => {
-        const da = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
-        const dbb = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0);
-        return dbb - da;
-      }).map(h => `<tr>
-        <td>${esc(dateText(h.createdAt))}</td>
-        <td>${esc(h.partName)}</td>
-        <td>${esc(h.type)}</td>
-        <td>${Number(h.quantity || 0)}</td>
-        <td>${esc(h.note)}</td>
-        <td>${esc(h.user)}</td>
-      </tr>`).join("")}</tbody>
-    </table></div>` : '<div class="empty">Tiada sejarah stok.</div>';
+async function savePart(event){
+event.preventDefault();
+const id=$("partId").value;
+const data={
+name:$("partName").value.trim(),
+part_no:$("partNumber").value.trim(),
+stock:Number($("partStock").value||0),
+min_stock:Number($("partMinStock").value||0),
+location:$("partLocation").value.trim(),
+machineIds:[...selectedPartMachineIds]
+};
+if(!data.name)return notify("Masukkan nama spare part.");
+if(data.stock<0||data.min_stock<0)return notify("Nilai stok tidak boleh negatif.");
+try{
+if(id)await updateDoc(doc(db,collections.parts,id),data);
+else await addDoc(collection(db,collections.parts),data);
+resetPartForm();
+await loadData();
+notify("Spare part berjaya disimpan.");
+}catch(e){notify("Gagal simpan spare part: "+e.message)}
 }
 
-function renderBreakdowns() {
-  const search = $("breakdownSearch").value.toLowerCase();
-  const from = $("breakdownFrom").value;
-  const to = $("breakdownTo").value;
-
-  const data = breakdowns.filter(b => {
-    const machineMatch = (b.machineName || "").toLowerCase().includes(search);
-    const date = b.dateTime ? new Date(b.dateTime) : null;
-    const fromMatch = !from || (date && date >= new Date(from + "T00:00:00"));
-    const toMatch = !to || (date && date <= new Date(to + "T23:59:59"));
-    return machineMatch && fromMatch && toMatch;
-  }).sort((a,b) => new Date(b.dateTime || 0) - new Date(a.dateTime || 0));
-
-  $("breakdownList").innerHTML = data.length ? `
-    <div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Machine</th><th>Problem</th><th>Cause</th><th>Action</th><th>Technician</th><th>Downtime</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>${data.map(b => `<tr>
-        <td>${esc(dateText(b.dateTime))}</td>
-        <td>${esc(b.machineName)}</td>
-        <td>${esc(b.problem)}</td>
-        <td>${esc(b.cause)}</td>
-        <td>${esc(b.action)}</td>
-        <td>${esc(b.technician)}</td>
-        <td>${Number(b.downtime || 0)}</td>
-        <td>${esc(b.status)}</td>
-        <td><div class="actions">
-          <button class="warning" data-action="breakdown-edit" data-id="${esc(b.id)}">Edit</button>
-          <button class="danger" data-action="breakdown-delete" data-id="${esc(b.id)}">Delete</button>
-        </div></td>
-      </tr>`).join("")}</tbody>
-    </table></div>` : '<div class="empty">Tiada rekod breakdown yang sepadan.</div>';
+async function saveStock(event){
+event.preventDefault();
+const id=$("stockPart").value;
+const type=$("stockType").value;
+const quantity=Number($("stockQuantity").value);
+const part=parts.find(p=>p.id===id);
+if(!part)return notify("Pilih spare part.");
+if(!Number.isInteger(quantity)||quantity<=0)return notify("Masukkan kuantiti yang betul.");
+const current=Number(part.stock||0);
+if(type==="OUT"&&quantity>current)return notify("Stok tidak mencukupi.");
+const newStock=type==="IN"?current+quantity:current-quantity;
+try{
+await updateDoc(doc(db,collections.parts,id),{stock:newStock});
+await addDoc(collection(db,collections.movements),{
+partId:id,partName:part.name,type,quantity,
+note:$("stockNote").value.trim(),
+user:currentUser?.email||"",createdAt:serverTimestamp()
+});
+$("stockForm").reset();
+await loadData();
+notify("Transaksi stok berjaya direkodkan.");
+}catch(e){notify("Gagal rekod stok: "+e.message)}
 }
 
-function resetMachineForm() {
-  $("machineForm").reset();
-  $("machineId").value = "";
-  $("machineFormTitle").textContent = "Add Machine";
-  $("machineSaveBtn").textContent = "Save Machine";
-  $("machineCancelBtn").classList.add("hidden");
+async function saveBreakdown(event){
+event.preventDefault();
+const id=$("breakdownId").value;
+const machineId=$("breakdownMachine").value;
+const machine=machines.find(m=>m.id===machineId);
+if(!machine)return notify("Pilih mesin.");
+const data={
+machineId,machineName:machine.name,
+dateTime:$("breakdownDate").value,
+problem:$("breakdownProblem").value.trim(),
+cause:$("breakdownCause").value.trim(),
+action:$("breakdownAction").value.trim(),
+technician:$("breakdownTechnician").value.trim(),
+downtime:Number($("breakdownDowntime").value||0),
+status:$("breakdownStatus").value
+};
+try{
+if(id)await updateDoc(doc(db,collections.breakdowns,id),data);
+else{data.createdAt=serverTimestamp();await addDoc(collection(db,collections.breakdowns),data)}
+resetBreakdownForm();
+await loadData();
+notify("Breakdown berjaya disimpan.");
+}catch(e){notify("Gagal simpan breakdown: "+e.message)}
 }
 
-function resetPartForm() {
-  $("partForm").reset();
-  $("partId").value = "";
-  $("partStock").value = 0;
-  $("partMinStock").value = 0;
-  $("partFormTitle").textContent = "Add Spare Part";
-  $("partSaveBtn").textContent = "Save Spare Part";
-  $("partCancelBtn").classList.add("hidden");
-  renderMachineCheckboxes();
+function editMachine(id){
+const m=machines.find(x=>x.id===id);
+if(!m)return;
+$("machineId").value=m.id;
+$("machineName").value=m.name||"";
+$("machineLine").value=m.line||"";
+$("machineDepartment").value=m.department||"";
+$("machineModel").value=m.model||"";
+$("machineLocation").value=m.location||"";
+$("machineFormTitle").textContent="Edit Machine";
+$("machineSaveBtn").textContent="Update Machine";
+$("machineCancelBtn").classList.remove("hidden");
+showPage("machines");
+$("machineForm").scrollIntoView({behavior:"smooth"});
 }
 
-function resetBreakdownForm() {
-  $("breakdownForm").reset();
-  $("breakdownId").value = "";
-  $("breakdownDate").value = dateInputValue();
-  $("breakdownFormTitle").textContent = "Add Breakdown";
-  $("breakdownSaveBtn").textContent = "Save Breakdown";
-  $("breakdownCancelBtn").classList.add("hidden");
+function editPart(id){
+const p=parts.find(x=>x.id===id);
+if(!p)return;
+$("partId").value=p.id;
+$("partName").value=p.name||"";
+$("partNumber").value=p.part_no||"";
+$("partStock").value=Number(p.stock||0);
+$("partMinStock").value=Number(p.min_stock||0);
+$("partLocation").value=p.location||"";
+$("partMachineSearch").value="";
+renderMachineCheckboxes(p.machineIds||[]);
+$("partFormTitle").textContent="Edit Spare Part";
+$("partSaveBtn").textContent="Update Spare Part";
+$("partCancelBtn").classList.remove("hidden");
+showPage("parts");
+$("partForm").scrollIntoView({behavior:"smooth"});
 }
 
-async function saveMachine(event) {
-  event.preventDefault();
-  const id = $("machineId").value;
-  const data = {
-    name:$("machineName").value.trim(),
-    line:$("machineLine").value.trim(),
-    department:$("machineDepartment").value.trim(),
-    model:$("machineModel").value.trim(),
-    location:$("machineLocation").value.trim()
-  };
-
-  if (!data.name) return notify("Masukkan nama mesin.");
-
-  try {
-    if (id) await updateDoc(doc(db, collections.machines, id), data);
-    else await addDoc(collection(db, collections.machines), data);
-
-    resetMachineForm();
-    await loadData();
-    notify("Maklumat mesin berjaya disimpan.");
-  } catch (e) {
-    notify("Gagal simpan mesin: " + e.message);
-  }
+function editBreakdown(id){
+const b=breakdowns.find(x=>x.id===id);
+if(!b)return;
+$("breakdownId").value=b.id;
+$("breakdownMachineSearch").value="";
+renderBreakdownMachineSelect(b.machineId||"");
+$("breakdownDate").value=dateInputValue(b.dateTime);
+$("breakdownProblem").value=b.problem||"";
+$("breakdownCause").value=b.cause||"";
+$("breakdownAction").value=b.action||"";
+$("breakdownTechnician").value=b.technician||"";
+$("breakdownDowntime").value=b.downtime||0;
+$("breakdownStatus").value=b.status||"Open";
+$("breakdownFormTitle").textContent="Edit Breakdown";
+$("breakdownSaveBtn").textContent="Update Breakdown";
+$("breakdownCancelBtn").classList.remove("hidden");
+showPage("breakdowns");
+$("breakdownForm").scrollIntoView({behavior:"smooth"});
 }
 
-async function savePart(event) {
-  event.preventDefault();
-  const id = $("partId").value;
-  const selectedMachines = [...document.querySelectorAll('input[name="partMachine"]:checked')].map(x => x.value);
-
-  const data = {
-    name:$("partName").value.trim(),
-    part_no:$("partNumber").value.trim(),
-    stock:Number($("partStock").value || 0),
-    min_stock:Number($("partMinStock").value || 0),
-    location:$("partLocation").value.trim(),
-    machineIds:selectedMachines
-  };
-
-  if (!data.name) return notify("Masukkan nama spare part.");
-  if (data.stock < 0 || data.min_stock < 0) return notify("Nilai stok tidak boleh negatif.");
-
-  try {
-    if (id) await updateDoc(doc(db, collections.parts, id), data);
-    else await addDoc(collection(db, collections.parts), data);
-
-    resetPartForm();
-    await loadData();
-    notify("Spare part berjaya disimpan.");
-  } catch (e) {
-    notify("Gagal simpan spare part: " + e.message);
-  }
+async function removeRecord(collectionName,id,label){
+if(!confirm("Betul nak padam "+label+"?"))return;
+try{
+await deleteDoc(doc(db,collectionName,id));
+await loadData();
+notify(label+" berjaya dipadam.");
+}catch(e){notify("Gagal padam: "+e.message)}
 }
 
-async function saveStock(event) {
-  event.preventDefault();
-  const id = $("stockPart").value;
-  const type = $("stockType").value;
-  const quantity = Number($("stockQuantity").value);
-
-  const part = parts.find(p => p.id === id);
-  if (!part) return notify("Pilih spare part.");
-  if (!Number.isInteger(quantity) || quantity <= 0) return notify("Masukkan kuantiti yang betul.");
-
-  const current = Number(part.stock || 0);
-  if (type === "OUT" && quantity > current) return notify("Stok tidak mencukupi.");
-
-  const newStock = type === "IN" ? current + quantity : current - quantity;
-
-  try {
-    await updateDoc(doc(db, collections.parts, id), {stock:newStock});
-    await addDoc(collection(db, collections.movements), {
-      partId:id,
-      partName:part.name,
-      type,
-      quantity,
-      note:$("stockNote").value.trim(),
-      user:currentUser?.email || "",
-      createdAt:serverTimestamp()
-    });
-
-    $("stockForm").reset();
-    await loadData();
-    notify("Transaksi stok berjaya direkodkan.");
-  } catch (e) {
-    notify("Gagal rekod stok: " + e.message);
-  }
+function showMachineDetail(id){
+const m=machines.find(x=>x.id===id);
+if(!m)return;
+const linked=parts.filter(p=>(p.machineIds||[]).includes(id));
+$("machineDetail").innerHTML=`
+<div style="display:flex;justify-content:space-between;gap:10px">
+<h3>${esc(m.name)}</h3><button class="secondary" data-action="close-machine-detail">Tutup</button>
+</div>
+<p>Line: ${esc(m.line)}</p><p>Department: ${esc(m.department)}</p>
+<p>Model: ${esc(m.model)}</p><p>Location: ${esc(m.location)}</p>
+<h4>Spare Parts Used</h4>${partTable(linked)}`;
+$("machineDetail").classList.remove("hidden");
+$("machineDetail").scrollIntoView({behavior:"smooth"});
 }
 
-async function saveBreakdown(event) {
-  event.preventDefault();
-  const id = $("breakdownId").value;
-  const machineId = $("breakdownMachine").value;
-  const machine = machines.find(m => m.id === machineId);
-
-  if (!machine) return notify("Pilih mesin.");
-
-  const data = {
-    machineId,
-    machineName:machine.name,
-    dateTime:$("breakdownDate").value,
-    problem:$("breakdownProblem").value.trim(),
-    cause:$("breakdownCause").value.trim(),
-    action:$("breakdownAction").value.trim(),
-    technician:$("breakdownTechnician").value.trim(),
-    downtime:Number($("breakdownDowntime").value || 0),
-    status:$("breakdownStatus").value
-  };
-
-  try {
-    if (id) await updateDoc(doc(db, collections.breakdowns, id), data);
-    else {
-      data.createdAt = serverTimestamp();
-      await addDoc(collection(db, collections.breakdowns), data);
-    }
-
-    resetBreakdownForm();
-    await loadData();
-    notify("Breakdown berjaya disimpan.");
-  } catch (e) {
-    notify("Gagal simpan breakdown: " + e.message);
-  }
+function showPartDetail(id){
+const p=parts.find(x=>x.id===id);
+if(!p)return;
+const linked=machines.filter(m=>(p.machineIds||[]).includes(m.id));
+$("partDetail").innerHTML=`
+<div style="display:flex;justify-content:space-between;gap:10px">
+<h3>${esc(p.name)}</h3><button class="secondary" data-action="close-part-detail">Tutup</button>
+</div>
+<p>Part Number: ${esc(p.part_no)}</p>
+<p>Stock: ${Number(p.stock||0)}</p>
+<p>Minimum Stock: ${Number(p.min_stock||0)}</p>
+<p>Storage Location: ${esc(p.location)}</p>
+<h4>Machines Using This Part</h4>${machineTable(linked)}`;
+$("partDetail").classList.remove("hidden");
+$("partDetail").scrollIntoView({behavior:"smooth"});
 }
 
-function editMachine(id) {
-  const m = machines.find(x => x.id === id);
-  if (!m) return;
-
-  $("machineId").value = m.id;
-  $("machineName").value = m.name || "";
-  $("machineLine").value = m.line || "";
-  $("machineDepartment").value = m.department || "";
-  $("machineModel").value = m.model || "";
-  $("machineLocation").value = m.location || "";
-  $("machineFormTitle").textContent = "Edit Machine";
-  $("machineSaveBtn").textContent = "Update Machine";
-  $("machineCancelBtn").classList.remove("hidden");
-  showPage("machines");
-  $("machineForm").scrollIntoView({behavior:"smooth"});
+function showPage(page){
+document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+$("page-"+page).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
 }
 
-function editPart(id) {
-  const p = parts.find(x => x.id === id);
-  if (!p) return;
-
-  $("partId").value = p.id;
-  $("partName").value = p.name || "";
-  $("partNumber").value = p.part_no || "";
-  $("partStock").value = Number(p.stock || 0);
-  $("partMinStock").value = Number(p.min_stock || 0);
-  $("partLocation").value = p.location || "";
-  renderMachineCheckboxes(p.machineIds || []);
-  $("partFormTitle").textContent = "Edit Spare Part";
-  $("partSaveBtn").textContent = "Update Spare Part";
-  $("partCancelBtn").classList.remove("hidden");
-  showPage("parts");
-  $("partForm").scrollIntoView({behavior:"smooth"});
+async function backupData(){
+if(!window.XLSX)return notify("Excel library tidak dapat dimuat. Semak internet.");
+try{
+const wb=XLSX.utils.book_new();
+const sheets=[["Machines",machines],["SpareParts",parts],["StockMovements",movements],["Breakdowns",breakdowns]];
+for(const [name,data] of sheets){
+const rows=data.map(({id,...fields})=>({
+id,...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v?.toDate?v.toDate().toISOString():v]))
+}));
+XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),name);
+}
+XLSX.writeFile(wb,"Maintenance_Hub_Backup_"+new Date().toISOString().slice(0,10)+".xlsx");
+notify("Backup Excel berjaya dimuat turun.");
+}catch(e){notify("Backup gagal: "+e.message)}
 }
 
-function editBreakdown(id) {
-  const b = breakdowns.find(x => x.id === id);
-  if (!b) return;
-
-  $("breakdownId").value = b.id;
-  $("breakdownMachine").value = b.machineId || "";
-  $("breakdownDate").value = dateInputValue(b.dateTime);
-  $("breakdownProblem").value = b.problem || "";
-  $("breakdownCause").value = b.cause || "";
-  $("breakdownAction").value = b.action || "";
-  $("breakdownTechnician").value = b.technician || "";
-  $("breakdownDowntime").value = b.downtime || 0;
-  $("breakdownStatus").value = b.status || "Open";
-  $("breakdownFormTitle").textContent = "Edit Breakdown";
-  $("breakdownSaveBtn").textContent = "Update Breakdown";
-  $("breakdownCancelBtn").classList.remove("hidden");
-  showPage("breakdowns");
-  $("breakdownForm").scrollIntoView({behavior:"smooth"});
+async function restoreData(){
+const file=$("restoreFile").files[0];
+if(!file)return notify("Pilih fail backup Excel dahulu.");
+if(!window.XLSX)return notify("Excel library tidak dapat dimuatkan.");
+const mode=$("restoreMode").value;
+const warning=mode==="replace"
+?"AMARAN: Semua data semasa dalam empat koleksi akan dipadam dan diganti dengan data dalam fail backup. Teruskan?"
+:"Data dalam fail akan ditambah. Rekod dengan ID yang sama akan dilangkau. Teruskan?";
+if(!confirm(warning))return;
+$("restoreBtn").disabled=true;
+$("restoreMessage").textContent="Sedang memproses...";
+try{
+const buffer=await file.arrayBuffer();
+const workbook=XLSX.read(buffer,{type:"array"});
+const sheetMap=[["Machines",collections.machines],["SpareParts",collections.parts],["StockMovements",collections.movements],["Breakdowns",collections.breakdowns]];
+const imported=[];
+for(const [sheetName,collectionName] of sheetMap){
+const sheet=workbook.Sheets[sheetName];
+const rows=sheet?XLSX.utils.sheet_to_json(sheet):[];
+imported.push({collectionName,rows});
 }
-
-async function removeRecord(collectionName, id, label) {
-  if (!confirm("Betul nak padam " + label + "?")) return;
-  try {
-    await deleteDoc(doc(db, collectionName, id));
-    await loadData();
-    notify(label + " berjaya dipadam.");
-  } catch (e) {
-    notify("Gagal padam: " + e.message);
-  }
+if(mode==="replace"){
+for(const item of imported){
+const existing=await getDocs(collection(db,item.collectionName));
+for(let i=0;i<existing.docs.length;i+=400){
+const batch=writeBatch(db);
+existing.docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));
+await batch.commit();
 }
-
-function showMachineDetail(id) {
-  const m = machines.find(x => x.id === id);
-  if (!m) return;
-
-  const linked = parts.filter(p => (p.machineIds || []).includes(id));
-  $("machineDetail").innerHTML = `
-    <div style="display:flex;justify-content:space-between;gap:10px">
-      <h3>${esc(m.name)}</h3>
-      <button class="secondary" data-action="close-machine-detail">Tutup</button>
-    </div>
-    <p>Line: ${esc(m.line)}</p>
-    <p>Department: ${esc(m.department)}</p>
-    <p>Model: ${esc(m.model)}</p>
-    <p>Location: ${esc(m.location)}</p>
-    <h4>Spare Parts Used</h4>
-    ${partTable(linked)}
-  `;
-  $("machineDetail").classList.remove("hidden");
-  $("machineDetail").scrollIntoView({behavior:"smooth"});
 }
-
-function showPartDetail(id) {
-  const p = parts.find(x => x.id === id);
-  if (!p) return;
-
-  const linked = machines.filter(m => (p.machineIds || []).includes(m.id));
-  $("partDetail").innerHTML = `
-    <div style="display:flex;justify-content:space-between;gap:10px">
-      <h3>${esc(p.name)}</h3>
-      <button class="secondary" data-action="close-part-detail">Tutup</button>
-    </div>
-    <p>Part Number: ${esc(p.part_no)}</p>
-    <p>Stock: ${Number(p.stock || 0)}</p>
-    <p>Minimum Stock: ${Number(p.min_stock || 0)}</p>
-    <p>Storage Location: ${esc(p.location)}</p>
-    <h4>Machines Using This Part</h4>
-    ${machineTable(linked)}
-  `;
-  $("partDetail").classList.remove("hidden");
-  $("partDetail").scrollIntoView({behavior:"smooth"});
 }
-
-function showPage(page) {
-  document.querySelectorAll(".page").forEach(x => x.classList.add("hidden"));
-  $("page-" + page).classList.remove("hidden");
-  document.querySelectorAll("nav button").forEach(x =>
-    x.classList.toggle("active", x.dataset.page === page)
-  );
+let added=0,skipped=0;
+for(const item of imported){
+const existing=await getDocs(collection(db,item.collectionName));
+const existingIds=new Set(existing.docs.map(d=>d.id));
+for(let i=0;i<item.rows.length;i+=400){
+const batch=writeBatch(db);
+let batchCount=0;
+for(const row of item.rows.slice(i,i+400)){
+const data={...row};
+const id=data.id;
+delete data.id;
+if(id&&existingIds.has(String(id))){skipped++;continue}
+const ref=id?doc(db,item.collectionName,String(id)):doc(collection(db,item.collectionName));
+batch.set(ref,data);
+batchCount++;
+added++;
 }
-
-async function backupData() {
-  if (!window.XLSX) return notify("Excel library tidak dapat dimuat. Semak internet.");
-  try {
-    const wb = XLSX.utils.book_new();
-
-    const sheets = [
-      ["Machines", machines],
-      ["SpareParts", parts],
-      ["StockMovements", movements],
-      ["Breakdowns", breakdowns]
-    ];
-
-    for (const [name, data] of sheets) {
-      const rows = data.map(({id, ...fields}) => ({
-        id,
-        ...Object.fromEntries(Object.entries(fields).map(([k,v]) => [
-          k, v?.toDate ? v.toDate().toISOString() : v
-        ]))
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
-    }
-
-    XLSX.writeFile(wb, "Maintenance_Hub_Backup_" + new Date().toISOString().slice(0,10) + ".xlsx");
-    notify("Backup Excel berjaya dimuat turun.");
-  } catch (e) {
-    notify("Backup gagal: " + e.message);
-  }
+if(batchCount)await batch.commit();
 }
-
-async function restoreData() {
-  const file = $("restoreFile").files[0];
-  if (!file) return notify("Pilih fail backup Excel dahulu.");
-  if (!window.XLSX) return notify("Excel library tidak dapat dimuatkan.");
-
-  const mode = $("restoreMode").value;
-  const warning = mode === "replace"
-    ? "AMARAN: Semua data semasa dalam empat koleksi akan dipadam dan diganti dengan data dalam fail backup. Teruskan?"
-    : "Data dalam fail akan ditambah. Rekod dengan ID yang sama akan dilangkau. Teruskan?";
-
-  if (!confirm(warning)) return;
-
-  $("restoreBtn").disabled = true;
-  $("restoreMessage").textContent = "Sedang memproses...";
-
-  try {
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, {type:"array"});
-
-    const sheetMap = [
-      ["Machines", collections.machines],
-      ["SpareParts", collections.parts],
-      ["StockMovements", collections.movements],
-      ["Breakdowns", collections.breakdowns]
-    ];
-
-    const imported = [];
-
-    for (const [sheetName, collectionName] of sheetMap) {
-      const sheet = workbook.Sheets[sheetName];
-      const rows = sheet ? XLSX.utils.sheet_to_json(sheet) : [];
-      imported.push({collectionName, rows});
-    }
-
-    if (mode === "replace") {
-      for (const item of imported) {
-        const existing = await getDocs(collection(db, item.collectionName));
-        for (let i = 0; i < existing.docs.length; i += 400) {
-          const batch = writeBatch(db);
-          existing.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-          await batch.commit();
-        }
-      }
-    }
-
-    let added = 0;
-    let skipped = 0;
-
-    for (const item of imported) {
-      const existing = await getDocs(collection(db, item.collectionName));
-      const existingIds = new Set(existing.docs.map(d => d.id));
-
-      for (let i = 0; i < item.rows.length; i += 400) {
-        const batch = writeBatch(db);
-        let batchCount = 0;
-
-        for (const row of item.rows.slice(i, i + 400)) {
-          const data = {...row};
-          const id = data.id;
-          delete data.id;
-
-          if (id && existingIds.has(String(id))) {
-            skipped++;
-            continue;
-          }
-
-          const ref = id
-            ? doc(db, item.collectionName, String(id))
-            : doc(collection(db, item.collectionName));
-
-          batch.set(ref, data);
-          batchCount++;
-          added++;
-        }
-
-        if (batchCount) await batch.commit();
-      }
-    }
-
-    await loadData();
-    $("restoreMessage").textContent = `Selesai. Rekod ditambah: ${added}. Rekod dilangkau: ${skipped}.`;
-    notify("Restore selesai.");
-  } catch (e) {
-    $("restoreMessage").textContent = "Restore gagal: " + e.message;
-    notify("Restore gagal: " + e.message);
-  } finally {
-    $("restoreBtn").disabled = false;
-  }
+}
+await loadData();
+$("restoreMessage").textContent=`Selesai. Rekod ditambah: ${added}. Rekod dilangkau: ${skipped}.`;
+notify("Restore selesai.");
+}catch(e){
+$("restoreMessage").textContent="Restore gagal: "+e.message;
+notify("Restore gagal: "+e.message);
+}finally{$("restoreBtn").disabled=false}
 }
 
 // LOGIN
-$("loginBtn").addEventListener("click", async () => {
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-
-  if (!email || !password) {
-    $("loginMessage").textContent = "Masukkan email dan password.";
-    return;
-  }
-
-  $("loginBtn").disabled = true;
-  $("loginMessage").textContent = "Sedang login...";
-
-  try {
-    const persistence = $("rememberMe").checked
-      ? browserLocalPersistence
-      : browserSessionPersistence;
-
-    await setPersistence(auth, persistence);
-    await signInWithEmailAndPassword(auth, email, password);
-    $("loginMessage").textContent = "";
-  } catch (e) {
-    $("loginMessage").textContent = "Login gagal: " + e.message;
-  } finally {
-    $("loginBtn").disabled = false;
-  }
+$("loginBtn").addEventListener("click",async()=>{
+const email=$("loginEmail").value.trim();
+const password=$("loginPassword").value;
+if(!email||!password){$("loginMessage").textContent="Masukkan email dan password.";return}
+$("loginBtn").disabled=true;
+$("loginMessage").textContent="Sedang login...";
+try{
+const persistence=$("rememberMe").checked?browserLocalPersistence:browserSessionPersistence;
+await setPersistence(auth,persistence);
+await signInWithEmailAndPassword(auth,email,password);
+$("loginMessage").textContent="";
+}catch(e){$("loginMessage").textContent="Login gagal: "+e.message}
+finally{$("loginBtn").disabled=false}
 });
+$("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+$("logoutBtn").addEventListener("click",async()=>{await signOut(auth)});
 
-$("loginPassword").addEventListener("keydown", e => {
-  if (e.key === "Enter") $("loginBtn").click();
-});
-
-$("logoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
-});
-
-// AUTH STATE
-onAuthStateChanged(auth, async user => {
-  currentUser = user;
-
-  if (user) {
-    $("loginSection").classList.add("hidden");
-    $("appSection").classList.remove("hidden");
-    $("headerUser").classList.remove("hidden");
-    $("userEmail").textContent = user.email || "";
-
-    try {
-      await loadData();
-    } catch (e) {
-      notify("Gagal mengambil data Firebase: " + e.message);
-    }
-  } else {
-    $("loginSection").classList.remove("hidden");
-    $("appSection").classList.add("hidden");
-    $("headerUser").classList.add("hidden");
-  }
+onAuthStateChanged(auth,async user=>{
+currentUser=user;
+if(user){
+$("loginSection").classList.add("hidden");
+$("appSection").classList.remove("hidden");
+$("headerUser").classList.remove("hidden");
+$("userEmail").textContent=user.email||"";
+try{await loadData()}catch(e){notify("Gagal mengambil data Firebase: "+e.message)}
+}else{
+$("loginSection").classList.remove("hidden");
+$("appSection").classList.add("hidden");
+$("headerUser").classList.add("hidden");
+}
 });
 
 // NAVIGATION
-document.querySelectorAll("nav button").forEach(btn => {
-  btn.addEventListener("click", () => showPage(btn.dataset.page));
-});
+document.querySelectorAll("nav button").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
 
-// DASHBOARD CARDS
-document.querySelectorAll("[data-dashboard]").forEach(card => {
-  card.addEventListener("click", () => showDashboardDetail(card.dataset.dashboard));
-});
-
-$("closeDashboardDetail").addEventListener("click", () => {
-  $("dashboardDetail").classList.add("hidden");
-});
+// DASHBOARD
+document.querySelectorAll("[data-dashboard]").forEach(card=>card.addEventListener("click",()=>showDashboardDetail(card.dataset.dashboard)));
+$("closeDashboardDetail").addEventListener("click",()=>$("dashboardDetail").classList.add("hidden"));
 
 // FORMS
-$("machineForm").addEventListener("submit", saveMachine);
-$("partForm").addEventListener("submit", savePart);
-$("stockForm").addEventListener("submit", saveStock);
-$("breakdownForm").addEventListener("submit", saveBreakdown);
+$("machineForm").addEventListener("submit",saveMachine);
+$("partForm").addEventListener("submit",savePart);
+$("stockForm").addEventListener("submit",saveStock);
+$("breakdownForm").addEventListener("submit",saveBreakdown);
+$("machineCancelBtn").addEventListener("click",resetMachineForm);
+$("partCancelBtn").addEventListener("click",resetPartForm);
+$("breakdownCancelBtn").addEventListener("click",resetBreakdownForm);
 
-$("machineCancelBtn").addEventListener("click", resetMachineForm);
-$("partCancelBtn").addEventListener("click", resetPartForm);
-$("breakdownCancelBtn").addEventListener("click", resetBreakdownForm);
+// SEARCH
+$("machineSearch").addEventListener("input",renderMachines);
+$("partSearch").addEventListener("input",renderParts);
 
-// SEARCH AND FILTER
-$("machineSearch").addEventListener("input", renderMachines);
-$("partSearch").addEventListener("input", renderParts);
-
-["breakdownSearch","breakdownFrom","breakdownTo"].forEach(id => {
-  $(id).addEventListener("input", renderBreakdowns);
+// Search machine association; preserve checked selections
+$("partMachineSearch").addEventListener("input",()=>renderMachineCheckboxes());
+$("partMachineOptions").addEventListener("change",event=>{
+if(event.target.name==="partMachine"){
+if(event.target.checked)selectedPartMachineIds.add(event.target.value);
+else selectedPartMachineIds.delete(event.target.value);
+$("partMachineCount").textContent=selectedPartMachineIds.size+" machine selected";
+}
 });
 
-$("resetBreakdownFilter").addEventListener("click", () => {
-  $("breakdownSearch").value = "";
-  $("breakdownFrom").value = "";
-  $("breakdownTo").value = "";
-  renderBreakdowns();
+// Search machine dropdown for breakdown
+$("breakdownMachineSearch").addEventListener("input",()=>{
+const selected=$("breakdownMachine").value;
+renderBreakdownMachineSelect(selected);
+});
+
+$("breakdownMachine").addEventListener("change",()=>{
+// Selection is retained when the search field is cleared or changed.
+});
+
+["breakdownSearch","breakdownFrom","breakdownTo"].forEach(id=>$(id).addEventListener("input",renderBreakdowns));
+$("resetBreakdownFilter").addEventListener("click",()=>{
+$("breakdownSearch").value="";
+$("breakdownFrom").value="";
+$("breakdownTo").value="";
+renderBreakdowns();
 });
 
 // BACKUP & RESTORE
-$("backupBtn").addEventListener("click", backupData);
-$("restoreBtn").addEventListener("click", restoreData);
+$("backupBtn").addEventListener("click",backupData);
+$("restoreBtn").addEventListener("click",restoreData);
 
 // BUTTON ACTIONS
-document.addEventListener("click", async event => {
-  const btn = event.target.closest("[data-action]");
-  if (!btn) return;
-
-  const {action, id} = btn.dataset;
-
-  if (action === "machine-edit") editMachine(id);
-  if (action === "part-edit") editPart(id);
-  if (action === "breakdown-edit") editBreakdown(id);
-
-  if (action === "machine-detail") showMachineDetail(id);
-  if (action === "part-detail") showPartDetail(id);
-
-  if (action === "machine-delete") {
-    const used = parts.some(p => (p.machineIds || []).includes(id));
-    if (used && !confirm("Mesin ini dikaitkan dengan spare part. Padam mesin juga?")) return;
-    await removeRecord(collections.machines, id, "mesin");
-  }
-
-  if (action === "part-delete") {
-    await removeRecord(collections.parts, id, "spare part");
-  }
-
-  if (action === "breakdown-delete") {
-    await removeRecord(collections.breakdowns, id, "breakdown");
-  }
-
-  if (action === "close-machine-detail") $("machineDetail").classList.add("hidden");
-  if (action === "close-part-detail") $("partDetail").classList.add("hidden");
+document.addEventListener("click",async event=>{
+const btn=event.target.closest("[data-action]");
+if(!btn)return;
+const {action,id}=btn.dataset;
+if(action==="machine-edit")editMachine(id);
+if(action==="part-edit")editPart(id);
+if(action==="breakdown-edit")editBreakdown(id);
+if(action==="machine-detail")showMachineDetail(id);
+if(action==="part-detail")showPartDetail(id);
+if(action==="machine-delete"){
+const used=parts.some(p=>(p.machineIds||[]).includes(id));
+if(used&&!confirm("Mesin ini dikaitkan dengan spare part. Padam mesin juga?"))return;
+await removeRecord(collections.machines,id,"mesin");
+}
+if(action==="part-delete")await removeRecord(collections.parts,id,"spare part");
+if(action==="breakdown-delete")await removeRecord(collections.breakdowns,id,"breakdown");
+if(action==="close-machine-detail")$("machineDetail").classList.add("hidden");
+if(action==="close-part-detail")$("partDetail").classList.add("hidden");
 });
 </script>
-
 </body>
 </html>
