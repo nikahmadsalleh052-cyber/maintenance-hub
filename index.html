@@ -241,30 +241,22 @@ th{background:#f8fafc}
 </div>
 <div class="panel">
 <h3>Restore Data</h3>
-<p>Pilih fail backup Excel yang pernah dimuat turun.</p>
-<input id="restoreFile" type="file" accept=".xlsx,.xls">
+<p>Pilih fail backup Maintenance Hub atau Excel inventory spare part.</p>
+<input id="restoreFile" type="file" accept=".xlsx,.xls,.csv">
 <label>Restore Method</label>
 <select id="restoreMode">
-<option value="merge">Add data / Skip existing records</option>
-<option value="replace">Replace all existing data</option>
+<option value="merge">Add / Update data</option>
+<option value="replace">Replace all existing data (backup Maintenance Hub sahaja)</option>
 </select>
-<div class="notice">Replace akan memadam semua rekod sedia ada dalam empat koleksi sebelum memasukkan data backup. Pastikan fail backup betul.</div>
+<div class="notice">
+Restore backup Maintenance Hub boleh memasukkan semua data termasuk Machines, Spare Parts, Stock History dan Breakdown History.
+<br><br>
+Untuk Excel inventory biasa, sistem akan padankan Part Number dan tambah atau kemas kini Spare Parts sahaja. Data Machines, Stock History dan Breakdown History tidak akan dipadam.
+<br><br>
+Buat backup sebelum restore untuk keselamatan data.
+</div>
 <button id="restoreBtn" class="warning">Restore Data</button>
 <p id="restoreMessage" class="small"></p>
-</div>
-
-<div class="panel">
-<h3>Import Stock (Excel)</h3>
-<p>Update stok spare part secara pukal menggunakan Part Number.</p>
-<div class="notice">
-Import ini hanya mengubah Current Stock. Nama barang, Part Number, Minimum Stock, Location dan Machine Association tidak akan diubah.
-<br><br>
-Excel mesti mempunyai kolum Part Number dan Stock / Quantity.
-</div>
-<label>Pilih Fail Excel</label>
-<input id="stockImportFile" type="file" accept=".xlsx,.xls,.csv">
-<button id="stockImportBtn" class="success">IMPORT STOCK (EXCEL)</button>
-<p id="stockImportMessage" class="small"></p>
 </div>
 </section>
 </main>
@@ -427,7 +419,6 @@ $("partList").innerHTML=data.length?`
 </div></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Tiada spare part dijumpai.</div>';
 }
 
-/* MACHINE SEARCH UNTUK SPARE PART */
 function renderMachineCheckboxes(selected=null){
 if(selected!==null)selectedPartMachineIds=new Set(selected);
 const search=$("partMachineSearch").value.toLowerCase();
@@ -445,7 +436,6 @@ const search=$("breakdownMachineSearch").value.toLowerCase();
 const selectedMachine=machines.find(m=>m.id===selectedId);
 const filtered=machines.filter(m=>(m.name||"").toLowerCase().includes(search));
 let options='<option value="">-- Select Machine --</option>';
-
 if(selectedMachine&&!filtered.some(m=>m.id===selectedId)){
 options+=`<option value="${esc(selectedMachine.id)}" selected>${esc(selectedMachine.name)}</option>`;
 }
@@ -731,70 +721,12 @@ notify("Backup Excel berjaya dimuat turun.");
 }catch(e){notify("Backup gagal: "+e.message)}
 }
 
-async function restoreData(){
-const file=$("restoreFile").files[0];
-if(!file)return notify("Pilih fail backup Excel dahulu.");
-if(!window.XLSX)return notify("Excel library tidak dapat dimuatkan.");
-const mode=$("restoreMode").value;
-const warning=mode==="replace"
-?"AMARAN: Semua data semasa dalam empat koleksi akan dipadam dan diganti dengan data dalam fail backup. Teruskan?"
-:"Data dalam fail akan ditambah. Rekod dengan ID yang sama akan dilangkau. Teruskan?";
-if(!confirm(warning))return;
-$("restoreBtn").disabled=true;
-$("restoreMessage").textContent="Sedang memproses...";
-try{
-const buffer=await file.arrayBuffer();
-const workbook=XLSX.read(buffer,{type:"array"});
-const sheetMap=[["Machines",collections.machines],["SpareParts",collections.parts],["StockMovements",collections.movements],["Breakdowns",collections.breakdowns]];
-const imported=[];
-for(const [sheetName,collectionName] of sheetMap){
-const sheet=workbook.Sheets[sheetName];
-const rows=sheet?XLSX.utils.sheet_to_json(sheet):[];
-imported.push({collectionName,rows});
-}
-if(mode==="replace"){
-for(const item of imported){
-const existing=await getDocs(collection(db,item.collectionName));
-for(let i=0;i<existing.docs.length;i+=400){
-const batch=writeBatch(db);
-existing.docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));
-await batch.commit();
-}
-}
-}
-let added=0,skipped=0;
-for(const item of imported){
-const existing=await getDocs(collection(db,item.collectionName));
-const existingIds=new Set(existing.docs.map(d=>d.id));
-for(let i=0;i<item.rows.length;i+=400){
-const batch=writeBatch(db);
-let batchCount=0;
-for(const row of item.rows.slice(i,i+400)){
-const data={...row};
-const id=data.id;
-delete data.id;
-if(id&&existingIds.has(String(id))){skipped++;continue}
-const ref=id?doc(db,item.collectionName,String(id)):doc(collection(db,item.collectionName));
-batch.set(ref,data);
-batchCount++;
-added++;
-}
-if(batchCount)await batch.commit();
-}
-}
-await loadData();
-$("restoreMessage").textContent=`Selesai. Rekod ditambah: ${added}. Rekod dilangkau: ${skipped}.`;
-notify("Restore selesai.");
-}catch(e){
-$("restoreMessage").textContent="Restore gagal: "+e.message;
-notify("Restore gagal: "+e.message);
-}finally{$("restoreBtn").disabled=false}
-}
+/* RESTORE EXCEL - BACKUP MAINTENANCE HUB ATAU INVENTORY BIASA */
 
-// IMPORT STOCK FROM EXCEL
 function normalizeHeader(value){
 return String(value??"")
 .toLowerCase()
+.trim()
 .replace(/[^a-z0-9]/g,"");
 }
 
@@ -805,15 +737,323 @@ return String(value??"")
 .replace(/\s+/g,"");
 }
 
-async function importStockExcel(){
-const file=$("stockImportFile").files[0];
+function findHeader(headers,aliases){
+return headers.find(h=>aliases.includes(normalizeHeader(h)));
+}
+
+function parseExcelNumber(value){
+if(value===null||value===undefined||String(value).trim()==="")return null;
+const cleaned=String(value).replace(/,/g,"").trim();
+const number=Number(cleaned);
+return Number.isFinite(number)&&number>=0?number:null;
+}
+
+function getInventoryRows(workbook){
+const partAliases=[
+"partnumber","partno","partnum","partid",
+"itemno","itemnumber","itemcode","item",
+"materialnumber","materialcode","materialno",
+"productcode","stockcode","code"
+];
+
+const nameAliases=[
+"partname","itemdescription","description",
+"materialdescription","name","sparepart",
+"itemname","materialname","productname"
+];
+
+const stockAliases=[
+"currentstock","instock","stock","quantity",
+"qty","onhand","balance","availablestock",
+"stockqty","availablequantity","closingstock"
+];
+
+const minAliases=[
+"minstock","minimumstock","minimum",
+"reorderlevel","minqty","minimumqty",
+"minimumquantity","reorderquantity",
+"safetystock","safetyquantity"
+];
+
+const locationAliases=[
+"storagelocation","firstbinlocation","binlocation",
+"location","store","warehouse","storageloc",
+"bin","shelflocation"
+];
+
+const candidates=[];
+
+for(const sheetName of workbook.SheetNames){
+const sheet=workbook.Sheets[sheetName];
+if(!sheet)continue;
+
+const matrix=XLSX.utils.sheet_to_json(sheet,{
+header:1,
+defval:"",
+raw:false
+});
+
+const maxHeaderRows=Math.min(matrix.length,25);
+
+for(let headerIndex=0;headerIndex<maxHeaderRows;headerIndex++){
+const headers=(matrix[headerIndex]||[]).map(x=>String(x??"").trim());
+
+const partHeader=findHeader(headers,partAliases);
+const stockHeader=findHeader(headers,stockAliases);
+
+if(!partHeader||!stockHeader)continue;
+
+const nameHeader=findHeader(headers,nameAliases);
+const minHeader=findHeader(headers,minAliases);
+const locationHeader=findHeader(headers,locationAliases);
+
+const indexes={
+part:headers.indexOf(partHeader),
+name:nameHeader?headers.indexOf(nameHeader):-1,
+stock:headers.indexOf(stockHeader),
+min:minHeader?headers.indexOf(minHeader):-1,
+location:locationHeader?headers.indexOf(locationHeader):-1
+};
+
+const rows=[];
+
+for(let rowIndex=headerIndex+1;rowIndex<matrix.length;rowIndex++){
+const row=matrix[rowIndex]||[];
+const partNo=row[indexes.part];
+
+if(partNo===undefined||String(partNo).trim()==="")continue;
+
+rows.push({
+part_no:String(partNo).trim(),
+name:indexes.name>=0?String(row[indexes.name]??"").trim():"",
+stock:indexes.stock>=0?row[indexes.stock]:"",
+min_stock:indexes.min>=0?row[indexes.min]:"",
+location:indexes.location>=0?String(row[indexes.location]??"").trim():"",
+hasName:indexes.name>=0,
+hasStock:indexes.stock>=0,
+hasMin:indexes.min>=0,
+hasLocation:indexes.location>=0
+});
+}
+
+if(rows.length){
+candidates.push({
+sheetName,
+headerIndex,
+rows,
+score:rows.length+(indexes.name>=0?10:0)+(indexes.min>=0?5:0)+(indexes.location>=0?3:0)
+});
+}
+}
+}
+
+if(!candidates.length){
+throw new Error("Tak jumpa kolum Part Number dan Stock / Quantity dalam mana-mana worksheet.");
+}
+
+candidates.sort((a,b)=>b.score-a.score);
+return candidates[0];
+}
+
+async function restoreInventory(workbook){
+const inventory=getInventoryRows(workbook);
+const rows=inventory.rows;
+
+const existingSnapshot=await getDocs(collection(db,collections.parts));
+const existingParts=existingSnapshot.docs.map(d=>({
+id:d.id,
+...d.data()
+}));
+
+const partIndex=new Map();
+
+existingParts.forEach(part=>{
+const key=normalizePartNumber(part.part_no);
+if(!key)return;
+if(!partIndex.has(key))partIndex.set(key,[]);
+partIndex.get(key).push(part);
+});
+
+let added=0;
+let updated=0;
+let skipped=0;
+let invalid=0;
+let duplicateFirebase=0;
+let duplicateExcel=0;
+
+const seenExcel=new Set();
+const operations=[];
+
+for(const row of rows){
+const partNo=normalizePartNumber(row.part_no);
+
+if(!partNo){invalid++;continue}
+
+if(seenExcel.has(partNo)){
+duplicateExcel++;
+continue;
+}
+seenExcel.add(partNo);
+
+const matches=partIndex.get(partNo)||[];
+
+if(matches.length>1){
+duplicateFirebase++;
+continue;
+}
+
+const stock=parseExcelNumber(row.stock);
+const minStock=row.hasMin?parseExcelNumber(row.min_stock):null;
+
+if(row.hasStock&&String(row.stock??"").trim()!==""&&stock===null){
+invalid++;
+continue;
+}
+
+if(row.hasMin&&String(row.min_stock??"").trim()!==""&&minStock===null){
+invalid++;
+continue;
+}
+
+if(matches.length===1){
+const existing=matches[0];
+const data={};
+
+if(row.hasStock&&stock!==null)data.stock=stock;
+if(row.hasMin&&minStock!==null)data.min_stock=minStock;
+
+if(row.hasName&&row.name)data.name=row.name;
+if(row.hasLocation&&row.location)data.location=row.location;
+
+if(Object.keys(data).length===0){
+skipped++;
+continue;
+}
+
+operations.push({
+type:"update",
+id:existing.id,
+data
+});
+updated++;
+
+}else{
+const data={
+part_no:row.part_no,
+name:row.hasName&&row.name?row.name:row.part_no,
+stock:stock===null?0:stock,
+min_stock:minStock===null?0:minStock,
+location:row.hasLocation?row.location:"",
+machineIds:[]
+};
+
+operations.push({type:"add",data});
+added++;
+}
+}
+
+if(!operations.length){
+return {
+added,updated,skipped,invalid,duplicateFirebase,duplicateExcel,
+sheetName:inventory.sheetName
+};
+}
+
+for(let i=0;i<operations.length;i+=400){
+const batch=writeBatch(db);
+const chunk=operations.slice(i,i+400);
+
+chunk.forEach(operation=>{
+if(operation.type==="update"){
+batch.update(doc(db,collections.parts,operation.id),operation.data);
+}else{
+const ref=doc(collection(db,collections.parts));
+batch.set(ref,operation.data);
+}
+});
+
+await batch.commit();
+}
+
+return {
+added,updated,skipped,invalid,duplicateFirebase,duplicateExcel,
+sheetName:inventory.sheetName
+};
+}
+
+async function restoreMaintenanceBackup(workbook,mode){
+const sheetMap=[
+["Machines",collections.machines],
+["SpareParts",collections.parts],
+["StockMovements",collections.movements],
+["Breakdowns",collections.breakdowns]
+];
+
+const imported=sheetMap.map(([sheetName,collectionName])=>{
+const sheet=workbook.Sheets[sheetName];
+const rows=sheet?XLSX.utils.sheet_to_json(sheet,{defval:""}):[];
+return {sheetName,collectionName,rows};
+});
+
+if(mode==="replace"){
+for(const item of imported){
+const existing=await getDocs(collection(db,item.collectionName));
+
+for(let i=0;i<existing.docs.length;i+=400){
+const batch=writeBatch(db);
+existing.docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));
+await batch.commit();
+}
+}
+}
+
+let added=0;
+let skipped=0;
+
+for(const item of imported){
+const existing=await getDocs(collection(db,item.collectionName));
+const existingIds=new Set(existing.docs.map(d=>d.id));
+
+for(let i=0;i<item.rows.length;i+=400){
+const batch=writeBatch(db);
+let batchCount=0;
+
+for(const row of item.rows.slice(i,i+400)){
+const data={...row};
+const id=data.id;
+delete data.id;
+
+if(id&&existingIds.has(String(id))){
+skipped++;
+continue;
+}
+
+const ref=id
+?doc(db,item.collectionName,String(id))
+:doc(collection(db,item.collectionName));
+
+batch.set(ref,data);
+batchCount++;
+added++;
+}
+
+if(batchCount)await batch.commit();
+}
+}
+
+return {added,skipped};
+}
+
+async function restoreData(){
+const file=$("restoreFile").files[0];
+
 if(!file)return notify("Pilih fail Excel dahulu.");
 if(!window.XLSX)return notify("Excel library tidak dapat dimuatkan.");
 
-if(!confirm("Import ini akan menetapkan Current Stock mengikut angka dalam Excel berdasarkan Part Number.\n\nBuat backup dahulu sebelum meneruskan. Teruskan?"))return;
+const btn=$("restoreBtn");
+const message=$("restoreMessage");
+const mode=$("restoreMode").value;
 
-const btn=$("stockImportBtn");
-const message=$("stockImportMessage");
 btn.disabled=true;
 message.textContent="Sedang membaca fail Excel...";
 
@@ -821,102 +1061,93 @@ try{
 const buffer=await file.arrayBuffer();
 const workbook=XLSX.read(buffer,{type:"array"});
 
-if(!workbook.SheetNames.length)throw new Error("Fail Excel tiada worksheet.");
-
-const sheetName=workbook.SheetNames.includes("SpareParts")?"SpareParts":workbook.SheetNames[0];
-const sheet=workbook.Sheets[sheetName];
-const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
-
-if(!rows.length)throw new Error("Tiada data dijumpai dalam worksheet.");
-
-const headers=Object.keys(rows[0]);
-
-const partHeader=headers.find(h=>{
-const key=normalizeHeader(h);
-return ["partno","partnumber","itemcode","itemnumber","itemno","materialnumber","materialcode"].includes(key);
-});
-
-const stockHeader=headers.find(h=>{
-const key=normalizeHeader(h);
-return ["stock","instock","currentstock","quantity","qty","onhand","balance","availablestock","stockqty"].includes(key);
-});
-
-if(!partHeader)throw new Error("Kolum Part Number tidak dijumpai.");
-if(!stockHeader)throw new Error("Kolum Stock / Quantity tidak dijumpai.");
-
-const partIndex=new Map();
-parts.forEach(part=>{
-const key=normalizePartNumber(part.part_no);
-if(!key)return;
-if(!partIndex.has(key))partIndex.set(key,[]);
-partIndex.get(key).push(part);
-});
-
-let notFound=0,duplicate=0,invalid=0,duplicateExcel=0;
-const seenExcel=new Set();
-const updates=[];
-
-for(const row of rows){
-const partNo=normalizePartNumber(row[partHeader]);
-const rawStock=row[stockHeader];
-
-if(!partNo||rawStock===""){invalid++;continue}
-if(seenExcel.has(partNo)){duplicateExcel++;continue}
-seenExcel.add(partNo);
-
-const stockText=String(rawStock).replace(/,/g,"").trim();
-const stock=Number(stockText);
-
-if(!Number.isFinite(stock)||stock<0){invalid++;continue}
-
-const matches=partIndex.get(partNo);
-if(!matches||matches.length===0){notFound++;continue}
-if(matches.length>1){duplicate++;continue}
-
-updates.push({part:matches[0],stock});
+if(!workbook.SheetNames.length){
+throw new Error("Fail Excel tiada worksheet.");
 }
 
-if(!updates.length){
-message.textContent="Tiada stok dikemaskini. Semak format Excel dan Part Number.";
+const requiredBackupSheets=[
+"Machines",
+"SpareParts",
+"StockMovements",
+"Breakdowns"
+];
+
+const isFullBackup=requiredBackupSheets.every(name=>
+workbook.SheetNames.includes(name)
+);
+
+if(isFullBackup){
+const warning=mode==="replace"
+?"AMARAN: Fail ini ialah backup penuh Maintenance Hub. Semua rekod sedia ada dalam empat koleksi (Machines, Spare Parts, Stock History dan Breakdowns) akan dipadam dan diganti. Teruskan?"
+:"Data backup akan ditambah. Rekod yang mempunyai ID sama akan dilangkau. Teruskan?";
+
+if(!confirm(warning)){
+message.textContent="Restore dibatalkan.";
 return;
 }
 
-message.textContent="Mengemaskini "+updates.length+" spare part...";
+message.textContent="Sedang restore backup Maintenance Hub...";
 
-let updated=0;
-for(let i=0;i<updates.length;i+=400){
-const batch=writeBatch(db);
-const chunk=updates.slice(i,i+400);
-
-chunk.forEach(item=>{
-batch.update(doc(db,collections.parts,item.part.id),{stock:item.stock});
-});
-
-await batch.commit();
-updated+=chunk.length;
-}
+const result=await restoreMaintenanceBackup(workbook,mode);
 
 await loadData();
 
 message.textContent=
-"Import selesai. Berjaya: "+updated+
-" | Tiada padanan: "+notFound+
-" | Duplicate Firebase: "+duplicate+
-" | Duplicate Excel: "+duplicateExcel+
-" | Data tidak sah: "+invalid;
+"Backup selesai. Rekod ditambah: "+result.added+
+" | Rekod dilangkau: "+result.skipped;
 
-$("stockImportFile").value="";
+$("restoreFile").value="";
 
-notify("Import stok selesai!\n\n"+
-"Berjaya dikemaskini: "+updated+
-"\nPart Number tiada: "+notFound+
-"\nDuplicate Firebase: "+duplicate+
-"\nDuplicate Excel: "+duplicateExcel+
-"\nData tidak sah: "+invalid);
+notify(
+"Restore backup selesai!\n\n"+
+"Rekod ditambah: "+result.added+
+"\nRekod dilangkau: "+result.skipped
+);
+
+}else{
+const warning=
+"Fail ini bukan backup penuh Maintenance Hub.\n\n"+
+"Sistem akan membaca Excel inventory dan mengemas kini / menambah Spare Parts berdasarkan Part Number.\n\n"+
+"Machines, Stock History dan Breakdown History TIDAK akan dipadam.\n\n"+
+"Teruskan?";
+
+if(!confirm(warning)){
+message.textContent="Restore dibatalkan.";
+return;
+}
+
+message.textContent="Sedang membaca data inventory...";
+
+const result=await restoreInventory(workbook);
+
+await loadData();
+
+message.textContent=
+"Inventory selesai. Sheet: "+result.sheetName+
+" | Baru: "+result.added+
+" | Dikemaskini: "+result.updated+
+" | Dilangkau: "+result.skipped+
+" | Part Number duplicate Firebase: "+result.duplicateFirebase+
+" | Duplicate Excel: "+result.duplicateExcel+
+" | Data tidak sah: "+result.invalid;
+
+$("restoreFile").value="";
+
+notify(
+"Restore inventory selesai!\n\n"+
+"Sheet dibaca: "+result.sheetName+
+"\nSpare Part baru: "+result.added+
+"\nSpare Part dikemaskini: "+result.updated+
+"\nRekod dilangkau: "+result.skipped+
+"\nDuplicate Firebase: "+result.duplicateFirebase+
+"\nDuplicate Excel: "+result.duplicateExcel+
+"\nData tidak sah: "+result.invalid
+);
+}
 
 }catch(e){
-message.textContent="Import gagal: "+e.message;
-notify("Import gagal: "+e.message);
+message.textContent="Restore gagal: "+e.message;
+notify("Restore gagal: "+e.message);
 }finally{
 btn.disabled=false;
 }
@@ -999,10 +1230,9 @@ $("breakdownTo").value="";
 renderBreakdowns();
 });
 
-// BACKUP, RESTORE & IMPORT STOCK
+// BACKUP & RESTORE
 $("backupBtn").addEventListener("click",backupData);
 $("restoreBtn").addEventListener("click",restoreData);
-$("stockImportBtn").addEventListener("click",importStockExcel);
 
 // BUTTON ACTIONS
 document.addEventListener("click",async event=>{
